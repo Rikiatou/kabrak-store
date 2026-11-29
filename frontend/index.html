@@ -81,10 +81,7 @@
     <script>
       (function () {
         var m = location.pathname.match(/^\/storefront\/([^/]+)/);
-        if (!m) return;
-        var api = '%VITE_API_URL%';
-        api = api.charAt(0) === '%' ? '' : api.replace(/\/$/, '').replace(/\/api$/, '');
-        document.querySelector('link[rel="manifest"]').href = api + '/api/public/manifest/' + m[1] + '?origin=' + encodeURIComponent(location.origin);
+        if (m) document.querySelector('link[rel="manifest"]').href = '/storefront/' + m[1] + '/manifest.webmanifest';
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

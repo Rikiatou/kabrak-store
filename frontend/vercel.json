@@ -2,6 +2,8 @@
   "routes": [
     { "handle": "filesystem" },
     { "src": "/assets/(.*)", "status": 404 },
+    { "src": "/storefront/([^/]+)/manifest\\.webmanifest", "dest": "/api/storefront?slug=$1&manifest=1" },
+    { "src": "/storefront/([^/]+)/?", "dest": "/api/storefront?slug=$1" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
