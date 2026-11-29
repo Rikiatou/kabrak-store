@@ -16,7 +16,7 @@ const faqsFR = [
   { q: 'Combien de personnes peuvent l\'utiliser ?', a: 'STORE : 1 personne. SHOP : 3 personnes. BUSINESS : sans limite, avec 2 boutiques incluses (chacune son stock, ses clients et ses employés). Chaque vendeuse a son propre accès.' },
   { q: 'Si je perds mon téléphone, je perds tout ?', a: 'Non. Vos données sont enregistrées sur nos serveurs, pas seulement sur le téléphone. Vous vous reconnectez sur un autre appareil et vous retrouvez tout. Vous pouvez aussi exporter vos données à tout moment.' },
   { q: 'Y a-t-il un essai gratuit ?', a: '7 jours gratuits avec toutes les fonctions. Aucune carte bancaire.' },
-  { q: 'C\'est quoi la boutique en ligne ?', a: 'Avec l\'offre BUSINESS, vous avez un lien (kabrak-store.kabrakeng.com/storefront/votre-boutique) à partager. Vos clientes voient vos produits avec photos et prix, choisissent taille et couleur, remplissent un panier et envoient la commande. Elle arrive dans Commandes et sur votre WhatsApp, et le stock est réservé. Elle est offerte sur toutes les offres pendant les 7 jours d\'essai.' },
+  { q: 'C\'est quoi la boutique en ligne ?', a: 'Avec les offres SHOP et BUSINESS, vous avez un lien (kabrak-store.kabrakeng.com/storefront/votre-boutique) à partager. Vos clientes voient vos produits avec photos et prix, choisissent taille et couleur, remplissent un panier et envoient la commande. Elle arrive dans Commandes et sur votre WhatsApp, et le stock est réservé. Elle est offerte sur toutes les offres pendant les 7 jours d\'essai.' },
 ];
 const faqsEN = [
   { q: 'Does it work without internet?', a: 'Yes for the cash register. If the connection drops you keep selling: sales are kept on the phone and sent automatically when internet is back, without duplicates. The app must have been opened once online on that device.' },
@@ -26,7 +26,7 @@ const faqsEN = [
   { q: 'How many people can use it?', a: 'STORE: 1 person. SHOP: 3 people. BUSINESS: unlimited, with 2 stores included (each with its own stock, clients and staff). Each seller has their own login.' },
   { q: 'If I lose my phone, do I lose everything?', a: 'No. Your data is stored on our servers, not only on the phone. Log in on another device and everything is there. You can also export your data at any time.' },
   { q: 'Is there a free trial?', a: '7 days free with every feature. No bank card.' },
-  { q: 'What is the online shop?', a: 'With the BUSINESS plan you get a link (kabrak-store.kabrakeng.com/storefront/your-shop) to share. Customers see your products with photos and prices, pick size and colour, fill a cart and send the order. It lands in Orders and on your WhatsApp, and stock is reserved. It is included on every plan during the 7-day trial.' },
+  { q: 'What is the online shop?', a: 'With the SHOP and BUSINESS plans you get a link (kabrak-store.kabrakeng.com/storefront/your-shop) to share. Customers see your products with photos and prices, pick size and colour, fill a cart and send the order. It lands in Orders and on your WhatsApp, and stock is reserved. It is included on every plan during the 7-day trial.' },
 ];
 
 function FaqItem({ q, a }: { q: string; a: string }) {
@@ -63,7 +63,7 @@ export function LandingPage() {
     { icon: Users, title: fr ? 'Qui a vendu quoi' : 'Who sold what', text: fr ? 'Chaque vendeuse a son accès. Le soir, vous voyez ses ventes, ses articles et son total, sans fouiller le cahier.' : 'Each seller has her own login. At night you see her sales, items and total, no notebook needed.' },
     { icon: Receipt, title: fr ? 'Factures et tickets' : 'Invoices and receipts', text: fr ? 'Facture PDF avec votre logo, reçu WhatsApp, ticket pour imprimante 80 mm.' : 'PDF invoice with your logo, WhatsApp receipt, 80 mm printer ticket.' },
     { icon: TrendingUp, title: fr ? 'Votre vrai bénéfice' : 'Your real profit', text: fr ? 'Prix d\'achat enregistré à chaque vente, moins le loyer, le transport et les salaires.' : 'Purchase price saved with every sale, minus rent, transport and salaries.' },
-    { icon: Store, badge: 'BUSINESS', title: fr ? 'Votre boutique en ligne' : 'Your online shop', text: fr ? 'Un lien à partager sur WhatsApp et Instagram : vos clientes choisissent taille et couleur, remplissent un panier, et la commande arrive dans KABRAK et sur votre WhatsApp.' : 'One link to share on WhatsApp and Instagram: customers pick size and colour, fill a cart, and the order lands in KABRAK and on your WhatsApp.' },
+    { icon: Store, badge: 'SHOP', title: fr ? 'Votre boutique en ligne' : 'Your online shop', text: fr ? 'Un lien à partager sur WhatsApp et Instagram : vos clientes choisissent taille et couleur, remplissent un panier, et la commande arrive dans KABRAK et sur votre WhatsApp.' : 'One link to share on WhatsApp and Instagram: customers pick size and colour, fill a cart, and the order lands in KABRAK and on your WhatsApp.' },
   ];
 
   const businesses = fr
@@ -94,15 +94,15 @@ export function LandingPage() {
       name: 'SHOP', price: '9 900', perDay: fr ? 'soit 330 FCFA par jour' : 'about 330 FCFA a day', popular: true,
       who: fr ? 'Pour une boutique avec employées' : 'For a shop with staff', users: fr ? '3 utilisateurs' : '3 users',
       features: fr
-        ? ['Tout STORE', 'Scanner de code-barres', 'Employées et vendeurs', 'Livraisons', 'Fidélité clients', 'Fournisseurs', 'Rapports détaillés']
-        : ['Everything in STORE', 'Barcode scanner', 'Staff and sellers', 'Deliveries', 'Customer loyalty', 'Suppliers', 'Detailed reports'],
+        ? ['Tout STORE', 'Scanner de code-barres', 'Employées et vendeurs', 'Livraisons', 'Fidélité clients', 'Fournisseurs', 'Rapports détaillés', 'Boutique en ligne : panier, tailles, couleurs', 'Commandes en ligne enregistrées + WhatsApp']
+        : ['Everything in STORE', 'Barcode scanner', 'Staff and sellers', 'Deliveries', 'Customer loyalty', 'Suppliers', 'Detailed reports', 'Online shop: cart, sizes, colours', 'Online orders saved + WhatsApp'],
     },
     {
       name: 'BUSINESS', price: '14 900', perDay: fr ? 'soit 497 FCFA par jour' : 'about 497 FCFA a day',
       who: fr ? 'Pour 2 boutiques' : 'For 2 stores', users: fr ? 'Utilisateurs illimités' : 'Unlimited users',
       features: fr
-        ? ['Tout SHOP', '2 boutiques incluses : stock, clients et employés séparés', 'Transfert de stock entre boutiques', 'Boutique en ligne : panier, tailles, couleurs', 'Commandes en ligne enregistrées + WhatsApp', 'Rapports IA']
-        : ['Everything in SHOP', '2 stores included: separate stock, clients and staff', 'Stock transfers between stores', 'Online shop: cart, sizes, colours', 'Online orders saved + WhatsApp', 'AI reports'],
+        ? ['Tout SHOP', '2 boutiques incluses : stock, clients et employés séparés', 'Transfert de stock entre boutiques', 'Rapports IA']
+        : ['Everything in SHOP', '2 stores included: separate stock, clients and staff', 'Stock transfers between stores', 'AI reports'],
     },
   ];
 

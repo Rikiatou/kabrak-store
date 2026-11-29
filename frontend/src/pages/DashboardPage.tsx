@@ -298,11 +298,11 @@ export function DashboardPage() {
             {tenant?.slug && storefront === 'locked' && (
               <Link
                 to="/billing"
-                title={language === 'fr' ? 'La vitrine en ligne est réservée à l’offre BUSINESS' : 'The online storefront is a BUSINESS feature'}
+                title={language === 'fr' ? 'La vitrine en ligne est incluse dans les offres SHOP et BUSINESS' : 'The online storefront comes with the SHOP and BUSINESS plans'}
                 className="flex items-center gap-1.5 border border-amber-300 bg-amber-50 text-amber-700 px-3 py-1.5 rounded-lg text-xs font-medium"
               >
                 <Globe className="w-3 h-3" />
-                {language === 'fr' ? 'Vitrine : offre BUSINESS' : 'Storefront: BUSINESS plan'}
+                {language === 'fr' ? 'Vitrine : offre SHOP' : 'Storefront: SHOP plan'}
               </Link>
             )}
             {tenant?.slug && storefront !== 'locked' && (
