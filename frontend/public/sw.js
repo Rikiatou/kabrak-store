@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          if (response.ok) {
+          if (response.ok && !new URL(event.request.url).pathname.startsWith('/storefront/')) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('/', clone));
           }
