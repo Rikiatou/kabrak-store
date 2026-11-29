@@ -1,4 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { NEW_ORDER_EVENT } from '@/lib/orderAlert';
 import { type Sellable, hasPack, isMainMode, packLabel, priceOf, tieredPrice, variantsOf } from '@/lib/variants';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -109,8 +111,12 @@ export function OrdersPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const debouncedSearch = useDebounce(searchQuery);
+  const [searchParams] = useSearchParams();
+  const focusId = searchParams.get('order');
 
-  const filteredOrders = orders.filter(o => !filterPayment || o.invoice?.paymentStatus === filterPayment);
+  const filteredOrders = orders
+    .filter(o => !filterPayment || o.invoice?.paymentStatus === filterPayment)
+    .sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId));
   const {
     paginatedData: paginatedOrders,
     currentPage: ordersPage,
@@ -137,6 +143,25 @@ export function OrdersPage() {
   }, [debouncedSearch, dateFrom, dateTo]);
 
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
+
+  // New storefront orders show up without reloading the page.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') fetchOrders(); };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener(NEW_ORDER_EVENT, refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(NEW_ORDER_EVENT, refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [fetchOrders]);
+
+  // Opened from a notification: show that order first and highlight it.
+  useEffect(() => {
+    if (!focusId || !orders.some((o) => o.id === focusId)) return;
+    document.getElementById(`order-${focusId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusId, orders]);
 
   const openNewOrder = async () => {
     try {
@@ -451,7 +476,7 @@ export function OrdersPage() {
         <>
         <div className="space-y-2 sm:space-y-3">
           {paginatedOrders.map((order) => (
-            <Card key={order.id} className="hover:shadow-md transition-shadow">
+            <Card key={order.id} id={`order-${order.id}`} className={`hover:shadow-md transition-shadow ${order.id === focusId ? 'ring-2 ring-blue-500' : ''}`}>
               <CardContent className="p-3 sm:p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="min-w-0">
