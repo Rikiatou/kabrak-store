@@ -298,7 +298,7 @@ export function InvoicesPage() {
       </div>
 
       {/* Search and Filter Bar */}
-      <div className="flex flex-wrap gap-3 items-center bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
+      <div className="flex flex-wrap gap-3 items-end bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
         <div className="flex-1 min-w-[200px]">
           <input
             type="text"
@@ -309,19 +309,21 @@ export function InvoicesPage() {
           />
         </div>
         <div>
+          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{language === 'fr' ? 'Du' : 'From'}</label>
           <input
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="rounded-lg border px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            className="appearance-none h-10 rounded-lg border bg-white px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
           />
         </div>
         <div>
+          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{language === 'fr' ? 'Au' : 'To'}</label>
           <input
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="rounded-lg border px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            className="appearance-none h-10 rounded-lg border bg-white px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
           />
         </div>
         {(searchQuery || dateFrom || dateTo) && (

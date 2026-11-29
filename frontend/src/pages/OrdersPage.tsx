@@ -298,7 +298,7 @@ export function OrdersPage() {
       </div>
 
       {/* Search and Filter Bar */}
-      <div className="flex flex-wrap gap-3 items-center bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
+      <div className="flex flex-wrap gap-3 items-end bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
         <div className="flex-1 min-w-[200px]">
           <Input
             placeholder={t('common.search')}
@@ -307,6 +307,7 @@ export function OrdersPage() {
           />
         </div>
         <div className="flex-1 min-w-[140px]">
+          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t('common.from')}</label>
           <Input
             type="date"
             placeholder={t('common.from')}
@@ -315,6 +316,7 @@ export function OrdersPage() {
           />
         </div>
         <div className="flex-1 min-w-[140px]">
+          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t('common.to')}</label>
           <Input
             type="date"
             placeholder={t('common.to')}
