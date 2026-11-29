@@ -78,6 +78,15 @@
     </script>
     
     <link rel="manifest" href="/manifest.json" />
+    <script>
+      (function () {
+        var m = location.pathname.match(/^\/storefront\/([^/]+)/);
+        if (!m) return;
+        var api = '%VITE_API_URL%';
+        api = api.charAt(0) === '%' ? '' : api.replace(/\/$/, '').replace(/\/api$/, '');
+        document.querySelector('link[rel="manifest"]').href = api + '/api/public/manifest/' + m[1] + '?origin=' + encodeURIComponent(location.origin);
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />

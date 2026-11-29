@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
+import { config } from '../../config';
 import { billingTenantId } from '../../utils/branches';
 import { generateInvoiceNumber } from '../../utils/invoiceNumber';
 import { generatePublicToken, generateReference } from '../orders/orders.controller';
@@ -42,6 +43,72 @@ export const getTenantBySlug = async (req: Request, res: Response): Promise<void
     });
     if (!tenant) { res.status(404).json({ success: false, message: 'Tenant not found' }); return; }
     res.json({ success: true, data: { ...tenant, storefrontOpen: await isStorefrontOpen(tenant.id) } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error instanceof Error ? error.message : 'Error' });
+  }
+};
+
+/** Frontend origin the storefront runs on: the caller's own origin when it is allowed, else the first FRONTEND_URL. */
+function storefrontOrigin(req: Request): string {
+  const allowed = config.frontendUrl.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+  const asked = String(req.query.origin || req.get('Origin') || '').replace(/\/$/, '');
+  return asked && (allowed.includes(asked) || config.nodeEnv === 'development') ? asked : (allowed[0] || '');
+}
+
+/** Web app manifest so customers can add the shop's storefront (not the KABRAK back office) to their home screen. */
+export const getStorefrontManifest = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const slug = String(req.params.slug);
+    const tenant = await prisma.tenant.findUnique({ where: { slug }, select: { name: true, logo: true, invoiceColor: true, language: true } });
+    if (!tenant) { res.status(404).json({ success: false, message: 'Tenant not found' }); return; }
+    const origin = storefrontOrigin(req);
+    const url = `${origin}/storefront/${encodeURIComponent(slug)}`;
+    const api = `${req.protocol}://${req.get('host')}`;
+    const icons = tenant.logo
+      ? [
+          { src: `${api}/api/public/icon/${encodeURIComponent(slug)}`, sizes: '512x512', purpose: 'any' },
+          { src: `${origin}/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        ]
+      : [
+          { src: `${origin}/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: `${origin}/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        ];
+    res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(JSON.stringify({
+      id: `/storefront/${slug}`,
+      name: tenant.name,
+      short_name: tenant.name,
+      description: tenant.language === 'en' ? `${tenant.name} online shop` : `Boutique en ligne ${tenant.name}`,
+      start_url: url,
+      scope: url,
+      display: 'standalone',
+      background_color: '#ffffff',
+      theme_color: tenant.invoiceColor || '#2563eb',
+      lang: tenant.language === 'en' ? 'en' : 'fr',
+      icons,
+    }));
+  } catch (error) {
+    res.status(500).json({ success: false, message: error instanceof Error ? error.message : 'Error' });
+  }
+};
+
+/** The shop's logo as a home-screen icon (logos are often stored as data URLs). */
+export const getStorefrontIcon = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const tenant = await prisma.tenant.findUnique({ where: { slug: String(req.params.slug) }, select: { logo: true } });
+    const logo = tenant?.logo || '';
+    const data = logo.match(/^data:(image\/[\w.+-]+);base64,(.+)$/);
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (data) {
+      res.setHeader('Content-Type', data[1]);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(Buffer.from(data[2], 'base64'));
+      return;
+    }
+    if (/^https:\/\//.test(logo)) { res.redirect(302, logo); return; }
+    res.redirect(302, `${storefrontOrigin(req)}/icon-512.png`);
   } catch (error) {
     res.status(500).json({ success: false, message: error instanceof Error ? error.message : 'Error' });
   }

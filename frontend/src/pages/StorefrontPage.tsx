@@ -4,6 +4,7 @@ import { ShoppingCart, Phone, Mail, Search, Share2, Plus, Minus, X, Trash2, Lock
 import { formatCurrency } from '@/lib/utils';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { InstallPrompt } from '@/components/InstallPrompt';
 import { hasMainRange, hasPack, mainPrice, packLabel, packUnits, priceOf, tieredPrice, tiersText, variantsOf } from '@/lib/variants';
 
 interface CartLine { key: string; product: Product; variant?: string; option?: string; quantity: number }
@@ -102,6 +103,28 @@ export function StorefrontPage() {
     };
     fetchAll();
   }, [slug]);
+
+  const apiBase = (import.meta.env.VITE_API_URL || '/api').replace(/\/api$/, '');
+  const homeIcon = tenant?.logo && slug ? `${apiBase}/api/public/icon/${encodeURIComponent(slug)}` : '/icon-192.png';
+
+  // Home-screen name, icon and colour of the shop, so customers can keep the storefront like an app.
+  useEffect(() => {
+    if (!tenant) return;
+    const set = (selector: string, attr: string, value: string) => {
+      const el = document.querySelector(selector);
+      const before = el?.getAttribute(attr) ?? null;
+      el?.setAttribute(attr, value);
+      return () => { if (el && before !== null) el.setAttribute(attr, before); };
+    };
+    const title = document.title;
+    document.title = tenant.name;
+    const restore = [
+      set('meta[name="apple-mobile-web-app-title"]', 'content', tenant.name),
+      set('link[rel="apple-touch-icon"]', 'href', homeIcon),
+      set('meta[name="theme-color"]', 'content', tenant.invoiceColor || '#2563eb'),
+    ];
+    return () => { document.title = title; restore.forEach((fn) => fn()); };
+  }, [tenant, homeIcon]);
 
   const filteredProducts = products.filter(p => {
     if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
@@ -246,6 +269,7 @@ export function StorefrontPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <InstallPrompt appName={tenant.name} icon={homeIcon} dismissKey={`kabrak_storefront_install_${slug}`} lang={lang} />
 
       {/* Sticky header */}
       <header className="bg-white/90 backdrop-blur-sm border-b border-gray-100 sticky top-0 z-20 shadow-sm">

@@ -4,6 +4,19 @@ import { useAuthStore } from '@/stores/authStore';
 
 const DISMISSED_KEY = 'kabrak_install_dismissed';
 
+type InstallEvent = Event & { prompt: () => void; userChoice: Promise<{ outcome: string }> };
+
+// Chrome can fire this before the storefront has loaded, so keep it for whichever prompt mounts later.
+let pendingInstall: InstallEvent | null = null;
+const installListeners = new Set<(e: InstallEvent) => void>();
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    pendingInstall = e as InstallEvent;
+    installListeners.forEach((fn) => fn(pendingInstall as InstallEvent));
+  });
+}
+
 function isIOS() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -14,35 +27,39 @@ function isInStandaloneMode() {
     (window.navigator as { standalone?: boolean }).standalone === true;
 }
 
-export function InstallPrompt() {
-  const { language } = useAuthStore();
-  const fr = language === 'fr';
+type Props = { appName?: string; icon?: string; dismissKey?: string; lang?: 'fr' | 'en' };
 
-  const [deferredPrompt, setDeferredPrompt] = useState<Event & { prompt: () => void; userChoice: Promise<{ outcome: string }> } | null>(null);
+export function InstallPrompt({ appName = 'KABRAK Store', icon = '/icon-192.png', dismissKey = DISMISSED_KEY, lang }: Props = {}) {
+  const { language } = useAuthStore();
+  const fr = (lang || language) === 'fr';
+  const shortName = appName === 'KABRAK Store' ? 'KABRAK' : appName;
+
+  const [deferredPrompt, setDeferredPrompt] = useState<InstallEvent | null>(null);
   const [showAndroid, setShowAndroid] = useState(false);
   const [showIOS, setShowIOS] = useState(false);
   const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
     if (isInStandaloneMode()) return;
-    if (localStorage.getItem(DISMISSED_KEY)) return;
+    if (localStorage.getItem(dismissKey)) return;
 
     if (isIOS()) {
-      setTimeout(() => setShowIOS(true), 3000);
-      return;
+      const t = setTimeout(() => setShowIOS(true), 3000);
+      return () => clearTimeout(t);
     }
 
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as typeof deferredPrompt);
-      setTimeout(() => setShowAndroid(true), 2000);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const handler = (e: InstallEvent) => {
+      setDeferredPrompt(e);
+      t = setTimeout(() => setShowAndroid(true), 2000);
     };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
+    if (pendingInstall) handler(pendingInstall);
+    installListeners.add(handler);
+    return () => { installListeners.delete(handler); if (t) clearTimeout(t); };
+  }, [dismissKey]);
 
   const dismiss = () => {
-    localStorage.setItem(DISMISSED_KEY, '1');
+    localStorage.setItem(dismissKey, '1');
     setShowAndroid(false);
     setShowIOS(false);
   };
@@ -53,11 +70,12 @@ export function InstallPrompt() {
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === 'accepted') {
-      localStorage.setItem(DISMISSED_KEY, '1');
+      localStorage.setItem(dismissKey, '1');
       setShowAndroid(false);
     }
     setInstalling(false);
     setDeferredPrompt(null);
+    pendingInstall = null;
   };
 
   if (!showAndroid && !showIOS) return null;
@@ -70,8 +88,8 @@ export function InstallPrompt() {
           <div className="max-w-md mx-auto bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden">
             <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <img src="/icon-192.png" alt="KABRAK" className="w-8 h-8 rounded-lg" />
-                <span className="text-white font-bold text-sm">KABRAK Store</span>
+                <img src={icon} alt={appName} className="w-8 h-8 rounded-lg object-cover bg-white" />
+                <span className="text-white font-bold text-sm">{appName}</span>
               </div>
               <button onClick={dismiss} className="p-1 text-white/70 hover:text-white transition-colors">
                 <X className="w-4 h-4" />
@@ -88,8 +106,8 @@ export function InstallPrompt() {
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
                     {fr
-                      ? 'Accédez à KABRAK directement depuis votre écran d\'accueil, sans navigateur.'
-                      : 'Access KABRAK directly from your home screen, no browser needed.'}
+                      ? `Accédez à ${shortName} directement depuis votre écran d'accueil, sans navigateur.`
+                      : `Access ${shortName} directly from your home screen, no browser needed.`}
                   </p>
                 </div>
               </div>
@@ -120,9 +138,9 @@ export function InstallPrompt() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
             <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <img src="/icon-192.png" alt="KABRAK" className="w-10 h-10 rounded-xl" />
+                <img src={icon} alt={appName} className="w-10 h-10 rounded-xl object-cover bg-white" />
                 <div>
-                  <p className="text-white font-bold">KABRAK Store</p>
+                  <p className="text-white font-bold">{appName}</p>
                   <p className="text-white/70 text-xs">
                     {fr ? 'Installer sur iPhone / iPad' : 'Install on iPhone / iPad'}
                   </p>
@@ -136,8 +154,8 @@ export function InstallPrompt() {
             <div className="p-5 space-y-4">
               <p className="text-sm text-gray-600 dark:text-gray-400 text-center leading-relaxed">
                 {fr
-                  ? 'Sur iOS, voici comment ajouter KABRAK à votre écran d\'accueil :'
-                  : 'On iOS, here\'s how to add KABRAK to your home screen:'}
+                  ? `Sur iOS, voici comment ajouter ${shortName} à votre écran d'accueil :`
+                  : `On iOS, here's how to add ${shortName} to your home screen:`}
               </p>
 
               <div className="space-y-3">
@@ -184,11 +202,11 @@ export function InstallPrompt() {
                       {fr ? 'Appuyez sur « Ajouter »' : 'Tap "Add"'}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {fr ? 'KABRAK apparaît sur votre écran d\'accueil comme une vraie app !' : 'KABRAK appears on your home screen like a real app!'}
+                      {fr ? `${shortName} apparaît sur votre écran d'accueil comme une vraie app !` : `${shortName} appears on your home screen like a real app!`}
                     </p>
                   </div>
                   <div className="w-9 h-9 bg-green-500 rounded-lg flex items-center justify-center">
-                    <img src="/icon-192.png" alt="" className="w-6 h-6 rounded-md" />
+                    <img src={icon} alt="" className="w-6 h-6 rounded-md object-cover bg-white" />
                   </div>
                 </div>
               </div>
