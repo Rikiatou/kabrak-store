@@ -299,10 +299,10 @@ export function SettingsPage() {
               {storefront === 'locked' ? (
                 <div className="text-xs text-amber-800 dark:text-amber-300 space-y-2">
                   <p>{language === 'fr'
-                    ? 'Votre vitrine en ligne est désactivée : elle est réservée à l’offre BUSINESS (gratuite pendant les 7 jours d’essai). Vos clients voient « boutique indisponible ».'
-                    : 'Your online storefront is off: it is a BUSINESS feature (free during the 7-day trial). Customers see “store unavailable”.'}</p>
+                    ? 'Votre vitrine en ligne est désactivée : elle est incluse dans les offres SHOP et BUSINESS (gratuite pendant les 7 jours d’essai). Vos clients voient « boutique indisponible ».'
+                    : 'Your online storefront is off: it comes with the SHOP and BUSINESS plans (free during the 7-day trial). Customers see “store unavailable”.'}</p>
                   <Link to="/billing" className="inline-block px-3 py-2 bg-amber-500 text-white rounded-lg font-medium hover:bg-amber-600">
-                    {language === 'fr' ? 'Passer à BUSINESS' : 'Upgrade to BUSINESS'}
+                    {language === 'fr' ? 'Passer à SHOP' : 'Upgrade to SHOP'}
                   </Link>
                 </div>
               ) : (
@@ -338,7 +338,7 @@ export function SettingsPage() {
               </p>
               {storefront === 'trial' && (
                 <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-1">
-                  {language === 'fr' ? 'Offerte pendant l’essai. Ensuite, la vitrine nécessite l’offre BUSINESS.' : 'Free during the trial. Afterwards the storefront requires the BUSINESS plan.'}
+                  {language === 'fr' ? 'Offerte pendant l’essai. Ensuite, la vitrine nécessite l’offre SHOP ou BUSINESS.' : 'Free during the trial. Afterwards the storefront requires the SHOP or BUSINESS plan.'}
                 </p>
               )}
               </>

@@ -160,6 +160,12 @@ function PlanGuard({ plans, children }: { plans: string[]; children: React.React
   );
 }
 
+/** Customers on a shop's storefront get that shop's install prompt, not the KABRAK back office one. */
+function BackOfficeInstallPrompt() {
+  const { pathname } = useLocation();
+  return pathname.startsWith('/storefront/') ? null : <InstallPrompt />;
+}
+
 function App() {
   const { token, fetchMe, theme } = useAuthStore();
 
@@ -184,7 +190,7 @@ function App() {
   return (
     <BrowserRouter>
       <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
-      <InstallPrompt />
+      <BackOfficeInstallPrompt />
       <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />

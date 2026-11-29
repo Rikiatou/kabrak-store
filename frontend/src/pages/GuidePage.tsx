@@ -492,7 +492,7 @@ const ALL_MODULES: GuideModule[] = [
         'Il met son nom et son téléphone et valide : la commande est créée « En attente » dans Commandes, avec une notification 🔔, et le stock est réservé.',
         'WhatsApp s’ouvre avec le récapitulatif (articles, tailles, total, référence) pour qu’il te l’envoie.',
         'Confirme la commande dans Commandes, encaisse le paiement, puis livre. Si le client ne vient pas, annule : le stock revient.',
-        'Après l’essai, la vitrine ne marche qu’avec l’offre BUSINESS. Sinon tes clients voient « boutique indisponible ».',
+        'Après l’essai, la vitrine ne marche qu’avec les offres SHOP et BUSINESS. Sinon tes clients voient « boutique indisponible ».',
       ],
       en: [
         'Set your WhatsApp number in Settings → Store (required to receive messages).',
@@ -504,7 +504,7 @@ const ALL_MODULES: GuideModule[] = [
         'They enter name and phone and confirm: the order is created “Pending” in Orders with a 🔔 notification, and stock is reserved.',
         'WhatsApp opens with the summary (items, sizes, total, reference) for them to send to you.',
         'Confirm the order in Orders, collect payment, then deliver. If the customer never comes, cancel it: stock comes back.',
-        'After the trial, the storefront only works on the BUSINESS plan. Otherwise customers see “store unavailable”.',
+        'After the trial, the storefront only works on the SHOP and BUSINESS plans. Otherwise customers see “store unavailable”.',
       ],
     },
     link: '/settings',

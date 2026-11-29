@@ -12,14 +12,14 @@ import toast from 'react-hot-toast';
 
 const PLANS = [
   { value: 'STORE', price: 4900, icon: Shield, features: ['Caisse POS (hors ligne)', 'Rapport Z', 'Produits & stock', 'Commandes', 'Clients', 'Factures WhatsApp', 'Dépenses & Bénéfice net', 'Dashboard & stats', 'Logo & couleur facture'], quote: false },
-  { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Catégories & organisation', 'Livraisons & suivi', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés'], quote: false },
-  { value: 'BUSINESS', price: 14900, icon: Star, features: ['Tout SHOP +', 'Multi-magasins', 'Employés illimités', 'Boutique en ligne (panier)', 'Rapports IA', 'Lien WhatsApp commande'], quote: false },
+  { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Catégories & organisation', 'Livraisons & suivi', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés', 'Boutique en ligne (panier)'], quote: false },
+  { value: 'BUSINESS', price: 14900, icon: Star, features: ['Tout SHOP +', 'Multi-magasins', 'Employés illimités', 'Rapports IA', 'Lien WhatsApp commande'], quote: false },
 ];
 
 const ORDER_BASED_PLANS = [
   { value: 'STORE', price: 4900, icon: Shield, features: ['Produits & stock', 'Commandes WhatsApp', 'Clients', 'Factures WhatsApp', 'Dépenses & Bénéfice net', 'Dashboard & stats'], quote: false },
-  { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Livraisons & suivi', 'Catégories & organisation', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés'], quote: false },
-  { value: 'BUSINESS', price: 14900, icon: Star, features: ['Tout SHOP +', 'Multi-magasins', 'Employés illimités', 'Boutique en ligne (panier)', 'Rapports IA', 'Lien WhatsApp commande'], quote: false },
+  { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Livraisons & suivi', 'Catégories & organisation', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés', 'Boutique en ligne (panier)'], quote: false },
+  { value: 'BUSINESS', price: 14900, icon: Star, features: ['Tout SHOP +', 'Multi-magasins', 'Employés illimités', 'Rapports IA', 'Lien WhatsApp commande'], quote: false },
 ];
 
 const ORDER_BASED_CATS = new Set([
