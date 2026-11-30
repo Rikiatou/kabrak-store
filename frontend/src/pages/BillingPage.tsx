@@ -10,6 +10,16 @@ import { cn } from '@/lib/utils';
 import api, { getApiErrorMessage } from '@/lib/api';
 import toast from 'react-hot-toast';
 
+const SUPPORT_WHATSAPP = '237653561862';
+const XAF_PER_USD = 615;
+
+// Orange Money to the KABRAK account only works from a Cameroonian line.
+function paysByOrangeCameroon(phone?: string, currency?: string): boolean {
+  const digits = (phone || '').replace(/\D/g, '');
+  if (!digits) return !currency || currency === 'XAF';
+  return digits.startsWith('237') || (digits.length === 9 && digits.startsWith('6'));
+}
+
 const PLANS = [
   { value: 'STORE', price: 4900, icon: Shield, features: ['Caisse POS (hors ligne)', 'Rapport Z', 'Produits & stock', 'Commandes', 'Clients', 'Factures WhatsApp', 'Dépenses & Bénéfice net', 'Dashboard & stats', 'Logo & couleur facture'], quote: false },
   { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Catégories & organisation', 'Livraisons & suivi', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés', 'Boutique en ligne (panier)'], quote: false },
@@ -71,6 +81,7 @@ interface PaymentData {
 export function BillingPage() {
   const { t, language } = useTranslation();
   const tenant = useAuthStore((s) => s.tenant);
+  const orangeCameroon = paysByOrangeCameroon(tenant?.phone, tenant?.currency);
   const businessCategories = tenant?.businessCategories || [];
   const isOrderBased = !!(businessCategories.length &&
     businessCategories.every((cat) => ORDER_BASED_CATS.has(cat)));
@@ -298,19 +309,47 @@ export function BillingPage() {
                   KABRAK {selectedPlan} × {selectedMonths} {language === 'en' ? 'month(s)' : 'mois'}
                 </p>
               </div>
-              <button
-                onClick={handleInitiate}
-                disabled={initiating}
-                className="w-full flex items-center gap-4 p-4 border-2 rounded-xl hover:border-orange-500 transition-colors cursor-pointer text-left disabled:opacity-50"
-              >
-                <div className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center font-bold text-white text-sm">
-                  OM
+              {orangeCameroon ? (
+                <button
+                  onClick={handleInitiate}
+                  disabled={initiating}
+                  className="w-full flex items-center gap-4 p-4 border-2 rounded-xl hover:border-orange-500 transition-colors cursor-pointer text-left disabled:opacity-50"
+                >
+                  <div className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center font-bold text-white text-sm">
+                    OM
+                  </div>
+                  <div>
+                    <p className="font-semibold">Orange Money</p>
+                    <p className="text-xs text-muted-foreground">{language === 'fr' ? 'Payer via Orange Money' : 'Pay with Orange Money'}</p>
+                  </div>
+                </button>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    {language === 'en'
+                      ? 'Cameroon Orange Money does not work from your country. Write to us on WhatsApp: we give you a payment method for your country, then we activate your subscription.'
+                      : "L'Orange Money du Cameroun ne marche pas depuis votre pays. Écrivez-nous sur WhatsApp : nous vous donnons le moyen de paiement de votre pays, puis nous activons votre abonnement."}
+                  </p>
+                  <a
+                    href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(
+                      language === 'en'
+                        ? `Hello KABRAK, I want to pay KABRAK ${selectedPlan} for ${selectedMonths} month(s): ${formatCurrency(totalAmount)} (about $${Math.round(totalAmount / XAF_PER_USD)}). Business: ${tenant?.name || ''}. How can I pay from my country?`
+                        : `Bonjour KABRAK, je veux payer KABRAK ${selectedPlan} pour ${selectedMonths} mois : ${formatCurrency(totalAmount)} (environ ${Math.round(totalAmount / XAF_PER_USD)} $). Commerce : ${tenant?.name || ''}. Comment payer depuis mon pays ?`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full flex items-center gap-4 p-4 border-2 rounded-xl hover:border-green-600 transition-colors text-left"
+                  >
+                    <div className="w-12 h-12 rounded-full bg-green-600 flex items-center justify-center font-bold text-white text-sm">WA</div>
+                    <div>
+                      <p className="font-semibold">WhatsApp +237 653 56 18 62</p>
+                      <p className="text-xs text-muted-foreground">
+                        {language === 'en' ? `About $${Math.round(totalAmount / XAF_PER_USD)}` : `Environ ${Math.round(totalAmount / XAF_PER_USD)} $`}
+                      </p>
+                    </div>
+                  </a>
                 </div>
-                <div>
-                  <p className="font-semibold">Orange Money</p>
-                  <p className="text-xs text-muted-foreground">{language === 'fr' ? 'Payer via Orange Money' : 'Pay with Orange Money'}</p>
-                </div>
-              </button>
+              )}
             </CardContent>
           </Card>
         </>
