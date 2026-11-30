@@ -73,13 +73,22 @@ function readCachedProfile(token: string) {
   }
 }
 
+function initialLanguage(): string {
+  const param = new URLSearchParams(window.location.search).get('lang');
+  if (param === 'en' || param === 'fr') {
+    localStorage.setItem('kabrak_lang', param);
+    return param;
+  }
+  return localStorage.getItem('kabrak_lang') || 'fr';
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   tenant: null,
   subscription: null,
   boutiques: [],
   token: localStorage.getItem('kabrak_token'),
-  language: localStorage.getItem('kabrak_lang') || 'fr',
+  language: initialLanguage(),
   theme: (localStorage.getItem('kabrak_theme') as 'light' | 'dark') || 'light',
   isLoading: false,
 

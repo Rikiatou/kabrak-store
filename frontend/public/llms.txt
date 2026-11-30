@@ -1,0 +1,49 @@
+# KABRAK Store
+
+> KABRAK Store is cloud POS and business management software for shops and businesses across Africa (French- and English-speaking countries), published by KABRAK ENG (Douala, Cameroon). It runs the till (works offline), stock, invoices and WhatsApp receipts, customer debts, expenses, real profit, staff accounts, an online storefront and several stores. Available in English and French.
+
+- Website: https://kabrak-store.kabrakeng.com
+- Free trial: https://kabrak-store.kabrakeng.com/register (7 days, every feature)
+- Contact: WhatsApp +237 653 56 18 62, contact@kabrakeng.com
+- Pricing: Store 4 900 FCFA/month (about $8), Shop 9 900 FCFA/month (about $16), Business 14 900 FCFA/month (about $24)
+- Currencies: XAF, XOF, NGN, GHS, USD, EUR
+- Business types: supermarkets and grocery stores; clothing and shoe stores; hardware and building materials stores; cosmetics and perfume shops; phone, electronics and accessories shops; drinks depots and wholesalers; auto and motorbike parts stores; service businesses (salon, workshop, agency)
+- Countries: Cameroon, Côte d'Ivoire, Senegal, Gabon, Congo, Benin, Togo, Burkina Faso, Mali, Niger, Chad, Guinea, DR Congo, Nigeria, Ghana, Kenya, Uganda, Tanzania, Rwanda, Zambia, Sierra Leone, Liberia, Gambia
+
+## Pages
+
+- [Business management software (English)](https://kabrak-store.kabrakeng.com/en/business-management-software/)
+- [Logiciel de gestion commerciale (français)](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/)
+- [Supermarket software](https://kabrak-store.kabrakeng.com/en/business-management-software/supermarket/) · [Logiciel supermarché](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/supermarche/)
+- [Clothing store software](https://kabrak-store.kabrakeng.com/en/business-management-software/clothing-store/) · [Logiciel boutique de vêtements](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/boutique-vetements/)
+- [Hardware store software](https://kabrak-store.kabrakeng.com/en/business-management-software/hardware-store/) · [Logiciel quincaillerie](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/quincaillerie/)
+- [Cosmetics shop software](https://kabrak-store.kabrakeng.com/en/business-management-software/cosmetics-shop/) · [Logiciel cosmétiques](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/cosmetiques/)
+- [Phone and electronics shop software](https://kabrak-store.kabrakeng.com/en/business-management-software/phone-electronics-shop/) · [Logiciel téléphonie et électronique](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/telephonie-electronique/)
+- [Drinks depot software](https://kabrak-store.kabrakeng.com/en/business-management-software/drinks-depot/) · [Logiciel dépôt de boissons](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/depot-boissons/)
+- [Auto parts store software](https://kabrak-store.kabrakeng.com/en/business-management-software/auto-parts-store/) · [Logiciel pièces auto](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pieces-auto/)
+- [Service business software](https://kabrak-store.kabrakeng.com/en/business-management-software/service-business/) · [Logiciel prestataires de services](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/prestataires-services/)
+- [Business software Cameroon](https://kabrak-store.kabrakeng.com/en/business-management-software/country/cameroon/) · [Logiciel de gestion Cameroun](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/cameroun/)
+- [Business software Côte d'Ivoire](https://kabrak-store.kabrakeng.com/en/business-management-software/country/cote-d-ivoire/) · [Logiciel de gestion Côte d'Ivoire](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/cote-d-ivoire/)
+- [Business software Senegal](https://kabrak-store.kabrakeng.com/en/business-management-software/country/senegal/) · [Logiciel de gestion Sénégal](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/senegal/)
+- [Business software Gabon](https://kabrak-store.kabrakeng.com/en/business-management-software/country/gabon/) · [Logiciel de gestion Gabon](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/gabon/)
+- [Business software Congo](https://kabrak-store.kabrakeng.com/en/business-management-software/country/congo/) · [Logiciel de gestion Congo](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/congo/)
+- [Business software Benin](https://kabrak-store.kabrakeng.com/en/business-management-software/country/benin/) · [Logiciel de gestion Bénin](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/benin/)
+- [Business software Togo](https://kabrak-store.kabrakeng.com/en/business-management-software/country/togo/) · [Logiciel de gestion Togo](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/togo/)
+- [Business software Burkina Faso](https://kabrak-store.kabrakeng.com/en/business-management-software/country/burkina-faso/) · [Logiciel de gestion Burkina Faso](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/burkina-faso/)
+- [Business software Mali](https://kabrak-store.kabrakeng.com/en/business-management-software/country/mali/) · [Logiciel de gestion Mali](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/mali/)
+- [Business software Niger](https://kabrak-store.kabrakeng.com/en/business-management-software/country/niger/) · [Logiciel de gestion Niger](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/niger/)
+- [Business software Chad](https://kabrak-store.kabrakeng.com/en/business-management-software/country/chad/) · [Logiciel de gestion Tchad](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/tchad/)
+- [Business software Guinea](https://kabrak-store.kabrakeng.com/en/business-management-software/country/guinea/) · [Logiciel de gestion Guinée](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/guinee/)
+- [Business software DR Congo](https://kabrak-store.kabrakeng.com/en/business-management-software/country/dr-congo/) · [Logiciel de gestion RD Congo](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/rdc/)
+- [Business software Nigeria](https://kabrak-store.kabrakeng.com/en/business-management-software/country/nigeria/) · [Logiciel de gestion Nigeria](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/nigeria/)
+- [Business software Ghana](https://kabrak-store.kabrakeng.com/en/business-management-software/country/ghana/) · [Logiciel de gestion Ghana](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/ghana/)
+- [Business software Kenya](https://kabrak-store.kabrakeng.com/en/business-management-software/country/kenya/) · [Logiciel de gestion Kenya](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/kenya/)
+- [Business software Uganda](https://kabrak-store.kabrakeng.com/en/business-management-software/country/uganda/) · [Logiciel de gestion Ouganda](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/ouganda/)
+- [Business software Tanzania](https://kabrak-store.kabrakeng.com/en/business-management-software/country/tanzania/) · [Logiciel de gestion Tanzanie](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/tanzanie/)
+- [Business software Rwanda](https://kabrak-store.kabrakeng.com/en/business-management-software/country/rwanda/) · [Logiciel de gestion Rwanda](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/rwanda/)
+- [Business software Zambia](https://kabrak-store.kabrakeng.com/en/business-management-software/country/zambia/) · [Logiciel de gestion Zambie](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/zambie/)
+- [Business software Sierra Leone](https://kabrak-store.kabrakeng.com/en/business-management-software/country/sierra-leone/) · [Logiciel de gestion Sierra Leone](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/sierra-leone/)
+- [Business software Liberia](https://kabrak-store.kabrakeng.com/en/business-management-software/country/liberia/) · [Logiciel de gestion Liberia](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/liberia/)
+- [Business software Gambia](https://kabrak-store.kabrakeng.com/en/business-management-software/country/gambia/) · [Logiciel de gestion Gambie](https://kabrak-store.kabrakeng.com/logiciel-gestion-commerce/pays/gambie/)
+- [FAQ](https://kabrak-store.kabrakeng.com/faq/) · [FAQ in English](https://kabrak-store.kabrakeng.com/en/faq/)
+- Company: [KABRAK ENG](https://kabrakeng.com/)
