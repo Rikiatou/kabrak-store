@@ -5,6 +5,7 @@ import {
   BarChart3, Tags, Heart, Store, FolderKanban, RefreshCw, Monitor, TrendingDown,
   Building2, Sparkles, Briefcase, ChevronRight, CheckCircle, BookOpen, X,
   MessageCircle, Globe, ClipboardCheck, HandCoins, CalendarDays, WifiOff, CreditCard, Settings,
+  Factory, ChefHat, PackageMinus,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -18,6 +19,7 @@ interface GuideModule {
   link: string;
   plans?: string[];
   modes?: ('PRODUCT' | 'SERVICE')[];
+  categories?: string[]; // only shown to shops with one of these business categories
   videoUrl?: string;
 }
 
@@ -281,6 +283,121 @@ const ALL_MODULES: GuideModule[] = [
     modes: ['PRODUCT'],
   },
   {
+    key: 'production',
+    icon: Factory,
+    color: 'from-amber-500 to-orange-600',
+    title: { fr: 'Production du jour et quantité conseillée', en: "Today's production and suggested quantity" },
+    description: {
+      fr: 'Le matin, ajoute toute la production en une fois. L’app conseille combien produire selon les ventes et les invendus.',
+      en: 'In the morning, add all production at once. The app suggests how much to make from sales and unsold items.',
+    },
+    steps: {
+      fr: [
+        'Va dans Produits → bouton « Production » → onglet « Production du jour ».',
+        'Chaque produit montre son stock, ce qui se vend par jour (~) et les invendus par jour.',
+        '« Conseil » = moyenne vendue le même jour de la semaine (ou les derniers jours), moins le stock restant.',
+        'Touche « Remplir avec les quantités conseillées », corrige si besoin, puis « Ajouter au stock ».',
+        'Si le produit a une recette, les ingrédients (farine, sucre…) sont retirés du stock en même temps.',
+        '💡 Notez les invendus chaque soir : le conseil devient plus juste et vous jetez moins.',
+      ],
+      en: [
+        'Go to Products → “Production” button → “Today’s production” tab.',
+        'Each product shows its stock, what sells per day (~) and unsold items per day.',
+        '“Suggested” = average sold on the same weekday (or recent days), minus stock left.',
+        'Tap “Fill with suggested quantities”, adjust if needed, then “Add to stock”.',
+        'If the product has a recipe, its ingredients (flour, sugar…) are taken out of stock at the same time.',
+        '💡 Record unsold items every evening: suggestions get better and you throw away less.',
+      ],
+    },
+    link: '/products',
+    modes: ['PRODUCT'],
+    categories: ['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'CATERING'],
+  },
+  {
+    key: 'recipes',
+    icon: ChefHat,
+    color: 'from-orange-500 to-red-500',
+    title: { fr: 'Recettes, ingrédients et prix de revient', en: 'Recipes, ingredients and unit cost' },
+    description: {
+      fr: 'Dis ce qu’il faut pour une fournée : l’app retire les ingrédients à chaque production et calcule le vrai coût d’une pièce.',
+      en: 'Say what one batch needs: the app takes out ingredients at each production and computes the real cost of one piece.',
+    },
+    steps: {
+      fr: [
+        'Crée tes ingrédients : Produits → Ajouter, coche « Ingrédient / matière première », mets le prix d’achat par unité (ex. Farine (kg) à 600) et le stock.',
+        'Les ingrédients n’apparaissent jamais à la caisse ni dans la boutique en ligne.',
+        'Produits → « Production » → onglet « Recettes » → choisis le produit (ex. Baguette).',
+        'Indique combien de pièces donne la recette (ex. 100), puis chaque ingrédient et sa quantité (ex. 25 kg de farine).',
+        'L’app affiche le prix de revient par pièce et ta marge. Enregistre.',
+        'Achète tes ingrédients dans « Achats / Arrivages » pour que leur stock et leur prix restent justes.',
+      ],
+      en: [
+        'Create your ingredients: Products → Add, tick “Ingredient / raw material”, enter the cost per unit (e.g. Flour (kg) at 600) and the stock.',
+        'Ingredients never appear at the till or on the online store.',
+        'Products → “Production” → “Recipes” tab → choose the product (e.g. Baguette).',
+        'Enter how many pieces the recipe makes (e.g. 100), then each ingredient and its quantity (e.g. 25 kg of flour).',
+        'The app shows the cost per piece and your margin. Save.',
+        'Buy ingredients through “Purchases / Arrivals” so their stock and cost stay right.',
+      ],
+    },
+    link: '/products',
+    modes: ['PRODUCT'],
+    categories: ['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'CATERING'],
+  },
+  {
+    key: 'losses',
+    icon: PackageMinus,
+    color: 'from-red-500 to-rose-600',
+    title: { fr: 'Invendus et pertes', en: 'Unsold items and losses' },
+    description: {
+      fr: 'Le soir, note ce qui n’est pas vendu, périmé ou cassé : le stock est corrigé et la perte est retirée du bénéfice.',
+      en: 'In the evening, record what is unsold, expired or broken: stock is corrected and the loss is taken off profit.',
+    },
+    steps: {
+      fr: [
+        'Produits → bouton « Invendus / pertes » (patron et gérant).',
+        'Cherche le produit, choisis la taille si besoin, tape la quantité, puis le motif : invendus, périmés, cassés ou autre.',
+        'Le stock baisse et le coût d’achat de ces articles est compté en perte.',
+        'Dans Rapports : la case « Pertes », le bénéfice net (brut − dépenses − pertes) et « Pertes par produit » pour voir quoi produire en moins.',
+      ],
+      en: [
+        'Products → “Unsold / losses” button (owner and manager).',
+        'Find the product, pick the size if needed, type the quantity, then the reason: unsold, expired, broken or other.',
+        'Stock goes down and the cost of these items is counted as a loss.',
+        'In Reports: the “Losses” tile, net profit (gross − expenses − losses) and “Losses by product” to see what to make less of.',
+      ],
+    },
+    link: '/products',
+    modes: ['PRODUCT'],
+  },
+  {
+    key: 'resellers',
+    icon: Truck,
+    color: 'from-teal-500 to-emerald-600',
+    title: { fr: 'Revendeurs (kiosques, boutiques)', en: 'Resellers (kiosks, shops)' },
+    description: {
+      fr: 'Le matin, le pain confié à chaque revendeur ; le soir, ce qu’il rapporte et ce qu’il paie. Le reste dû va dans Dettes.',
+      en: 'In the morning, goods left with each reseller; in the evening, what comes back and what is paid. The balance goes to Debts.',
+    },
+    steps: {
+      fr: [
+        'Menu « Revendeurs » → « + Revendeur » : nom et téléphone.',
+        'Onglet « Dépôt du matin » : tape la quantité et le prix revendeur de chaque produit, puis enregistre. Le stock baisse.',
+        'Le soir, onglet « Retours et paiement » : tape ce qui revient. Coche « plus vendable » pour le compter en invendus.',
+        'Tape le montant payé (espèces, Orange Money, MTN) et « Encaisser ». Ce qui reste dû apparaît dans Dettes clients.',
+      ],
+      en: [
+        '“Resellers” menu → “+ Reseller”: name and phone.',
+        '“Morning drop-off” tab: type the quantity and reseller price of each product, then save. Stock goes down.',
+        'In the evening, “Returns and payment” tab: type what comes back. Tick “cannot be sold again” to count it as unsold.',
+        'Type the amount paid (cash, Orange Money, MTN) and “Collect”. Whatever is still owed shows in Client debts.',
+      ],
+    },
+    link: '/resellers',
+    modes: ['PRODUCT'],
+    categories: ['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'MINI_MARKET', 'WHOLESALE'],
+  },
+  {
     key: 'debts',
     icon: HandCoins,
     color: 'from-rose-500 to-rose-600',
@@ -478,8 +595,8 @@ const ALL_MODULES: GuideModule[] = [
     color: 'from-blue-500 to-indigo-600',
     title: { fr: 'Vitrine publique en ligne', en: 'Public Online Storefront' },
     description: {
-      fr: 'Une page web avec tout ton catalogue. Tes clients remplissent un panier et la commande arrive dans Commandes et sur ton WhatsApp. Offre BUSINESS (gratuite pendant l’essai).',
-      en: 'A web page with your full catalog. Customers fill a cart and the order lands in Orders and on your WhatsApp. BUSINESS plan (free during the trial).',
+      fr: 'Une page web avec tout ton catalogue. Tes clients remplissent un panier et la commande arrive dans Commandes et sur ton WhatsApp. Offres SHOP et BUSINESS (gratuite pendant l’essai).',
+      en: 'A web page with your full catalog. Customers fill a cart and the order lands in Orders and on your WhatsApp. SHOP and BUSINESS plans (free during the trial).',
     },
     steps: {
       fr: [
@@ -489,6 +606,7 @@ const ALL_MODULES: GuideModule[] = [
         'La vitrine s’ouvre dans la langue de ta boutique (Paramètres) ; le client peut passer en français ou en anglais avec le bouton FR / EN.',
         'Le client touche une photo pour voir toutes les photos du produit en grand.',
         'Le client choisit ses produits, la taille (seulement celles en stock) et la couleur, puis la quantité.',
+        'Gâteaux, boulangerie, traiteur : le client choisit aussi sa date de retrait, et la commande apparaît dans l’Agenda à cette date.',
         'Il met son nom et son téléphone et valide : la commande est créée « En attente » dans Commandes, avec une notification 🔔, et le stock est réservé.',
         'WhatsApp s’ouvre avec le récapitulatif (articles, tailles, total, référence) pour qu’il te l’envoie.',
         'Confirme la commande dans Commandes, encaisse le paiement, puis livre. Si le client ne vient pas, annule : le stock revient.',
@@ -501,6 +619,7 @@ const ALL_MODULES: GuideModule[] = [
         'The storefront opens in your shop language (Settings); customers can switch between French and English with the FR / EN button.',
         'Customers tap a photo to see all the product photos in full size.',
         'The customer picks products, size (only sizes in stock) and colour, then quantity.',
+        'Cakes, bakery, catering: the customer also picks a pickup date, and the order shows in the Agenda on that day.',
         'They enter name and phone and confirm: the order is created “Pending” in Orders with a 🔔 notification, and stock is reserved.',
         'WhatsApp opens with the summary (items, sizes, total, reference) for them to send to you.',
         'Confirm the order in Orders, collect payment, then deliver. If the customer never comes, cancel it: stock comes back.',
@@ -840,6 +959,20 @@ const SERVICE_PATH: PathStep[] = [
   SHOP_PATH[7],
 ];
 
+const BAKERY_PATH: PathStep[] = [
+  SHOP_PATH[0],
+  SHOP_PATH[1],
+  { key: 'recipes', title: { fr: 'Mes recettes (facultatif)', en: 'My recipes (optional)' }, why: { fr: 'Farine, sucre, beurre par fournée : le vrai coût de chaque pain et gâteau.', en: 'Flour, sugar, butter per batch: the real cost of each loaf and cake.' } },
+  { key: 'production', title: { fr: 'Ajouter la production du matin', en: 'Add the morning production' }, why: { fr: 'Tout le pain du jour en une fois, avec la quantité conseillée.', en: 'All of today’s bread at once, with the suggested quantity.' } },
+  SHOP_PATH[2],
+  SHOP_PATH[3],
+  { key: 'agenda', title: { fr: 'Gâteaux sur commande', en: 'Cakes to order' }, why: { fr: 'Date de retrait et acompte à la caisse, puis l’Agenda pour ne rien oublier.', en: 'Pickup date and deposit at the till, then the Agenda so nothing is forgotten.' } },
+  { key: 'resellers', title: { fr: 'Revendeurs', en: 'Resellers' }, why: { fr: 'Le pain confié le matin, les retours et les paiements du soir.', en: 'Bread left in the morning, evening returns and payments.' } },
+  { key: 'losses', title: { fr: 'Noter les invendus du soir', en: 'Record the evening unsold items' }, why: { fr: 'Le stock est juste, la perte est comptée et le conseil de demain s’améliore.', en: 'Stock stays right, the loss is counted and tomorrow’s suggestion improves.' } },
+  SHOP_PATH[6],
+  SHOP_PATH[7],
+];
+
 const ORDER_BASED_CATS = new Set(['CAKES', 'FOOD_BUSINESS']);
 const PATH_DONE_KEY = 'kabrak_guide_path_done';
 
@@ -866,6 +999,7 @@ export function GuidePage() {
   const visibleModules = ALL_MODULES.filter((m) => {
     if (m.plans && !m.plans.includes(plan)) return false;
     if (m.modes && !m.modes.includes(mode as 'PRODUCT' | 'SERVICE')) return false;
+    if (m.categories && !((tenant?.businessCategories || []) as string[]).some((c) => m.categories!.includes(c))) return false;
     return true;
   });
 
@@ -873,7 +1007,7 @@ export function GuidePage() {
 
   const cats = (tenant?.businessCategories || []) as string[];
   const orderBased = cats.length > 0 && cats.every((c) => ORDER_BASED_CATS.has(c));
-  const path = (mode === 'SERVICE' ? SERVICE_PATH : orderBased ? ORDER_PATH : SHOP_PATH)
+  const path = (mode === 'SERVICE' ? SERVICE_PATH : cats.includes('BAKERY') ? BAKERY_PATH : orderBased ? ORDER_PATH : SHOP_PATH)
     .filter((st) => visibleModules.some((m) => m.key === st.key));
   const [pathDone, setPathDone] = useState<number[]>(() => {
     try { return JSON.parse(localStorage.getItem(PATH_DONE_KEY) || '[]'); } catch { return []; }
