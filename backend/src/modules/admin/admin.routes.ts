@@ -19,6 +19,7 @@ import {
   getAnalytics,
   deleteTenant,
   resetUserPassword,
+  createUserResetLink,
   getErrorLogs,
   resolveErrorLog,
   resolveAllErrorLogs,
@@ -83,6 +84,7 @@ router.post('/tenants/:id/change-plan', changeTenantPlan);
 router.post('/tenants/:id/change-mode', changeTenantMode);
 router.delete('/tenants/:id', deleteTenant);
 router.post('/users/:userId/reset-password', resetUserPassword);
+router.post('/users/:userId/reset-link', createUserResetLink);
 
 // Orange Money Payments
 router.get('/payments/pending', getPendingPayments);

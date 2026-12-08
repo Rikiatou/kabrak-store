@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 import { PLAN_PRICES } from '../../config/pricing';
 import { syncIncludedBranches } from '../../utils/branches';
+import { passwordResetUrl } from '../auth/auth.controller';
 
 type SubLike = { status: string; endDate: Date; trialEndsAt: Date | null } | null | undefined;
 
@@ -512,6 +513,32 @@ export const resetUserPassword = async (req: Request, res: Response): Promise<vo
     res.json({ success: true, message: `Mot de passe réinitialisé pour ${user.email}`, data: user });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Erreur reset mot de passe' });
+  }
+};
+
+/** Reset link for the admin to send on WhatsApp: the user picks the new password, the admin never sees it. */
+export const createUserResetLink = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.params.userId as string },
+      select: { id: true, password: true, email: true, firstName: true, phone: true, tenant: { select: { phone: true, language: true } } },
+    });
+    if (!user) {
+      res.status(404).json({ success: false, message: 'Utilisateur introuvable' });
+      return;
+    }
+    res.json({
+      success: true,
+      data: {
+        url: passwordResetUrl(req, user, '24h'),
+        phone: user.phone || user.tenant.phone || null,
+        firstName: user.firstName,
+        email: user.email,
+        language: user.tenant.language,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Erreur création du lien' });
   }
 };
 
