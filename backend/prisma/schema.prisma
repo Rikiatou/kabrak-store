@@ -288,6 +288,10 @@ model Product {
   duration       String? // e.g. "1 month", "per session"
   recurringType  String? // "one_time" | "monthly" | "quarterly" | "yearly"
   recurringPrice Float?
+  // Flour, sugar… bought and used in recipes, never sold at the till
+  isIngredient  Boolean @default(false)
+  // { yield: pieces made, items: [{ productId, quantity }] } — ingredients for one batch
+  recipe        Json?
 
   storeId String?
 
@@ -318,6 +322,8 @@ model Client {
   totalSpent    Float     @default(0)
   totalOrders   Int       @default(0)
   lastVisit     DateTime?
+  // Kiosks/shops taking goods in the morning and settling the evening
+  isReseller    Boolean   @default(false)
   tenantId      String
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

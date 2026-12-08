@@ -93,7 +93,7 @@ export function PurchasesPage() {
   useEffect(() => {
     if (!debounced.trim()) return;
     let live = true;
-    api.get('/products', { params: { search: debounced.trim(), limit: 8 } })
+    api.get('/products', { params: { search: debounced.trim(), limit: 8, ingredients: 'include' } })
       .then((r) => { if (live) setResults(r.data.data || []); })
       .catch(() => { if (live) setResults([]); });
     return () => { live = false; };

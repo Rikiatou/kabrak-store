@@ -58,6 +58,7 @@ export const translations = {
       closing: 'Clôture du jour',
       activity: "Journal d'activité",
       agenda: 'Agenda commandes',
+      resellers: 'Revendeurs',
     },
     auth: {
       login: 'Connexion',
@@ -324,6 +325,7 @@ export const translations = {
       closing: 'Daily closing',
       activity: 'Activity log',
       agenda: 'Order agenda',
+      resellers: 'Resellers',
     },
     auth: {
       login: 'Login',
