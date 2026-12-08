@@ -34,7 +34,7 @@ export const navItems: NavItem[] = [
   { key: 'pos', icon: Monitor, path: '/pos', modes: ['PRODUCT'], hideWhenOrderBased: true },
   { key: 'closing', icon: ClipboardCheck, path: '/closing', modes: ['PRODUCT'] },
   { key: 'agenda', icon: CalendarDays, path: '/agenda', modes: ['PRODUCT'] },
-  { key: 'resellers', icon: Truck, path: '/resellers', modes: ['PRODUCT'], roles: ['OWNER', 'MANAGER'], categories: ['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'MINI_MARKET', 'WHOLESALE'] },
+  { key: 'resellers', icon: Truck, path: '/resellers', modes: ['PRODUCT'], plans: ['SHOP', 'BUSINESS'], roles: ['OWNER', 'MANAGER'], categories: ['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'MINI_MARKET', 'WHOLESALE'] },
   // SHOP+ features — Deliveries also surfaced for order-based businesses
   { key: 'categories', icon: Tags, path: '/categories', modes: ['PRODUCT'], plans: ['SHOP', 'BUSINESS'] },
   { key: 'delivery', icon: Truck, path: '/deliveries', modes: ['PRODUCT'], plans: ['SHOP', 'BUSINESS'], showWhenOrderBased: true },

@@ -131,6 +131,7 @@ const variantBarcodeTaken = async (tenantId: string, variants: unknown, excludeI
 export const create = async (req: Request, res: Response): Promise<void> => {
   try {
     const data = req.body as CreateProductInput;
+    if (data.recipe && !(await hasRecipes(req.user!.tenantId))) { res.status(403).json(RECIPES_LOCKED); return; }
     data.barcode = normalizeBarcode(data.barcode);
     const invalid = prepareVariants(data);
     if (invalid) { res.status(400).json({ success: false, code: 'INVALID_VARIANTS', message: invalid }); return; }
@@ -160,6 +161,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
     const data = req.body as UpdateProductInput;
+    if (data.recipe && !(await hasRecipes(req.user!.tenantId))) { res.status(403).json(RECIPES_LOCKED); return; }
 
     const existing = await prisma.product.findFirst({
       where: { id, tenantId: req.user!.tenantId },
@@ -443,6 +445,12 @@ export const getLosses = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+const hasRecipes = async (tenantId: string) => {
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { plan: true } });
+  return tenant?.plan === 'SHOP' || tenant?.plan === 'BUSINESS';
+};
+const RECIPES_LOCKED = { success: false, code: 'PLAN_REQUIRED', requiredPlans: ['SHOP', 'BUSINESS'], message: 'Les recettes sont incluses dans les offres SHOP et BUSINESS.' };
+
 interface Recipe { yield: number; items: Array<{ productId: string; quantity: number }> }
 const readRecipe = (raw: unknown): Recipe | null => {
   const r = raw as Recipe | null;
@@ -455,7 +463,8 @@ const round2 = (x: number) => Math.round(x * 100) / 100;
 export const recordProduction = async (req: Request, res: Response): Promise<void> => {
   try {
     const tenantId = req.user!.tenantId;
-    const useRecipes = req.body.useRecipes !== false;
+    // Recipes come with SHOP and BUSINESS
+    const useRecipes = req.body.useRecipes !== false && (await hasRecipes(tenantId));
     const raw: unknown[] = Array.isArray(req.body.items) ? req.body.items : [];
     const items = raw
       .map((x) => {

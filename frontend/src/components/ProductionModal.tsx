@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2, X, Wand2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api, { getApiErrorMessage } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
@@ -18,6 +19,8 @@ const keyOf = (r: { productId: string; variant: string | null }) => `${r.product
 /** Morning production (with suggested quantities) and recipes that use up ingredients. */
 export function ProductionModal({ fr, onClose, onSaved }: { fr: boolean; onClose: () => void; onSaved: () => void }) {
   const [tab, setTab] = useState<'today' | 'recipes'>('today');
+  // Suggestions and recipes come with SHOP and BUSINESS
+  const premium = (useAuthStore((s) => s.tenant?.plan) || 'STORE') !== 'STORE';
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
       <div className="bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
@@ -31,13 +34,24 @@ export function ProductionModal({ fr, onClose, onSaved }: { fr: boolean; onClose
               className={`px-3 py-1.5 rounded-full text-xs font-medium ${tab === k ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}>{label}</button>
           ))}
         </div>
-        {tab === 'today' ? <TodayTab fr={fr} onDone={() => { onSaved(); onClose(); }} /> : <RecipesTab fr={fr} onSaved={onSaved} />}
+        {tab === 'today' ? <TodayTab fr={fr} premium={premium} onDone={() => { onSaved(); onClose(); }} /> : premium ? <RecipesTab fr={fr} onSaved={onSaved} /> : <UpgradeNote fr={fr} />}
       </div>
     </div>
   );
 }
 
-function TodayTab({ fr, onDone }: { fr: boolean; onDone: () => void }) {
+function UpgradeNote({ fr }: { fr: boolean }) {
+  return (
+    <div className="p-4 space-y-3 text-sm text-gray-700 dark:text-gray-200">
+      <p>{fr
+        ? 'Les recettes (ingrédients retirés à chaque production, vrai prix de revient) et la quantité conseillée pour demain sont incluses dans les offres SHOP et BUSINESS.'
+        : 'Recipes (ingredients used up at each production, real unit cost) and tomorrow’s suggested quantity come with the SHOP and BUSINESS plans.'}</p>
+      <Link to="/billing" className="inline-block rounded-lg bg-blue-600 px-4 py-2 text-white font-medium">{fr ? 'Voir les offres' : 'See plans'}</Link>
+    </div>
+  );
+}
+
+function TodayTab({ fr, premium, onDone }: { fr: boolean; premium: boolean; onDone: () => void }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [useRecipes, setUseRecipes] = useState(true);
@@ -46,9 +60,22 @@ function TodayTab({ fr, onDone }: { fr: boolean; onDone: () => void }) {
 
   useEffect(() => {
     let alive = true;
-    api.get('/products/production/plan').then(({ data }) => { if (alive) setPlan(data.data); }).catch((err) => toast.error(getApiErrorMessage(err)));
+    const load: Promise<Plan> = premium
+      ? api.get('/products/production/plan').then(({ data }) => data.data as Plan)
+      : api.get('/products', { params: { limit: 300, isService: false } }).then(({ data }) => ({
+          basis: 'recent' as const,
+          days: 0,
+          rows: (data.data as Item[]).flatMap((p): PlanRow[] => {
+            const vs = (Array.isArray(p.variants) ? p.variants : []) as Array<{ name: string; stock: number }>;
+            const base = { productId: p.id, avgSold: 0, avgUnsold: 0, suggested: 0 };
+            return vs.length
+              ? vs.map((v) => ({ ...base, variant: v.name, name: `${p.name} · ${v.name}`, stock: Number(v.stock) || 0 }))
+              : [{ ...base, variant: null, name: p.name, stock: p.totalStock }];
+          }),
+        }));
+    load.then((p) => { if (alive) setPlan(p); }).catch((err) => toast.error(getApiErrorMessage(err)));
     return () => { alive = false; };
-  }, []);
+  }, [premium]);
 
   const chosen = Object.entries(qty).filter(([, q]) => Number(q) > 0);
   const fillSuggested = () => {
@@ -64,7 +91,7 @@ function TodayTab({ fr, onDone }: { fr: boolean; onDone: () => void }) {
         const [productId, variant] = k.split('::');
         return { productId, variant: variant || undefined, quantity: Number(q) };
       });
-      const { data } = await api.post('/products/production', { items, useRecipes });
+      const { data } = await api.post('/products/production', { items, useRecipes: premium && useRecipes });
       const shortages: string[] = data.data?.shortages || [];
       toast.success(fr ? 'Production ajoutée au stock' : 'Production added to stock');
       if (shortages.length) toast.error(fr ? `Stock d'ingrédients négatif : ${shortages.join(', ')}. Enregistrez vos achats.` : `Negative ingredient stock: ${shortages.join(', ')}. Record your purchases.`, { duration: 8000 });
@@ -79,7 +106,8 @@ function TodayTab({ fr, onDone }: { fr: boolean; onDone: () => void }) {
     <>
       <div className="px-4 pt-3 space-y-2">
         <p className="text-xs text-gray-500">
-          {!plan ? (fr ? 'Chargement…' : 'Loading…')
+          {!premium ? (fr ? 'Tapez ce que vous avez produit ce matin. La quantité conseillée pour demain est incluse dans les offres SHOP et BUSINESS.' : 'Type what you made this morning. Tomorrow’s suggested quantity comes with the SHOP and BUSINESS plans.')
+            : !plan ? (fr ? 'Chargement…' : 'Loading…')
             : !hasHistory ? (fr ? 'Après quelques jours de ventes, l\'app vous conseillera combien produire.' : 'After a few days of sales, the app will suggest how much to make.')
               : plan.basis === 'weekday'
                 ? (fr ? `Conseil pour demain (${weekday}) : moyenne vendue les ${plan.days} derniers ${weekday}s, moins le stock restant.` : `Suggestion for tomorrow (${weekday}): average sold on the last ${plan.days} ${weekday}s, minus stock left.`)
@@ -109,10 +137,12 @@ function TodayTab({ fr, onDone }: { fr: boolean; onDone: () => void }) {
         ))}
       </div>
       <div className="p-4 space-y-2 border-t dark:border-gray-700">
-        <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-          <input type="checkbox" checked={useRecipes} onChange={(e) => setUseRecipes(e.target.checked)} />
-          {fr ? 'Retirer les ingrédients des recettes du stock' : 'Take recipe ingredients out of stock'}
-        </label>
+        {premium && (
+          <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+            <input type="checkbox" checked={useRecipes} onChange={(e) => setUseRecipes(e.target.checked)} />
+            {fr ? 'Retirer les ingrédients des recettes du stock' : 'Take recipe ingredients out of stock'}
+          </label>
+        )}
         <Button className="w-full" disabled={saving || chosen.length === 0} onClick={submit}>
           {fr ? `Ajouter au stock (${chosen.length})` : `Add to stock (${chosen.length})`}
         </Button>
