@@ -315,6 +315,12 @@ export const updateCategories = async (req: Request, res: Response): Promise<voi
   }
 };
 
+/** One-time reset link: the token carries the end of the password hash, so it stops working once the password changes. */
+export function passwordResetUrl(req: Request, user: { id: string; password: string }, expiresIn: '1h' | '24h'): string {
+  const token = jwt.sign({ userId: user.id, type: 'pwd-reset', pwdFingerprint: user.password.slice(-8) }, config.jwtSecret, { expiresIn });
+  return `${frontendOrigin(req)}/reset-password?token=${token}`;
+}
+
 export const forgotPassword = async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, phone } = req.body as { email?: string; phone?: string };
@@ -344,15 +350,7 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    // Token payload includes a hash of current password so it's invalidated after reset
-    const pwdFingerprint = user.password.slice(-8);
-    const token = jwt.sign(
-      { userId: user.id, type: 'pwd-reset', pwdFingerprint },
-      config.jwtSecret,
-      { expiresIn: '1h' }
-    );
-
-    const resetUrl = `${frontendOrigin(req)}/reset-password?token=${token}`;
+    const resetUrl = passwordResetUrl(req, user, '1h');
     if (user.email) await sendPasswordResetEmail(user.email, resetUrl, user.tenant?.language || 'fr');
     done();
   } catch (error) {

@@ -11,6 +11,7 @@ const RULES: Array<{ re: RegExp; action: string; type: string }> = [
   { re: /^\/tenants\/([^/]+)\/change-mode$/, action: 'MODE_CHANGE', type: 'tenant' },
   { re: /^\/tenants\/([^/]+)$/, action: 'TENANT_DELETE', type: 'tenant' },
   { re: /^\/users\/([^/]+)\/reset-password$/, action: 'PASSWORD_RESET', type: 'user' },
+  { re: /^\/users\/([^/]+)\/reset-link$/, action: 'PASSWORD_RESET_LINK', type: 'user' },
   { re: /^\/payments\/([^/]+)\/approve$/, action: 'PAYMENT_APPROVE', type: 'payment' },
   { re: /^\/payments\/([^/]+)\/reject$/, action: 'PAYMENT_REJECT', type: 'payment' },
 ];
