@@ -170,7 +170,7 @@ export const getTenantDetail = async (req: Request, res: Response): Promise<void
         subscription: true,
         users: { select: { id: true, firstName: true, lastName: true, email: true, phone: true, role: true, isActive: true, createdAt: true } },
         billingPayments: { orderBy: { createdAt: 'desc' }, take: 50 },
-        _count: { select: { products: true, orders: true, clients: true, invoices: true, projects: true, expenses: true, cashSessions: true } },
+        _count: { select: { products: true, orders: true, invoices: true, projects: true, expenses: true, cashSessions: true } },
       },
     });
 
@@ -179,13 +179,16 @@ export const getTenantDetail = async (req: Request, res: Response): Promise<void
       return;
     }
 
-    const since30 = new Date(Date.now() - 30 * DAY);
-    const notCancelled = { tenantId, status: { not: 'CANCELLED' as const } };
-    const [allTime, last30, lastOrder] = await Promise.all([
-      prisma.order.aggregate({ where: notCancelled, _sum: { finalAmount: true }, _count: { id: true } }),
-      prisma.order.aggregate({ where: { ...notCancelled, createdAt: { gte: since30 } }, _sum: { finalAmount: true }, _count: { id: true } }),
-      prisma.order.findFirst({ where: { tenantId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    // Only dates: the admin checks the shop uses the app, not how much it sells
+    const latest = { orderBy: { updatedAt: 'desc' as const }, select: { updatedAt: true } };
+    const [lastOrder, lastProduct, lastExpense] = await Promise.all([
+      prisma.order.findFirst({ where: { tenantId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true, updatedAt: true } }),
+      prisma.product.findFirst({ where: { tenantId }, ...latest }),
+      prisma.expense.findFirst({ where: { tenantId }, ...latest }),
     ]);
+    const lastActivityAt = [lastOrder?.updatedAt, lastProduct?.updatedAt, lastExpense?.updatedAt]
+      .filter((d): d is Date => !!d)
+      .sort((a, b) => b.getTime() - a.getTime())[0] || null;
     const [errorLogs, auditLogs] = await Promise.all([
       prisma.errorLog.findMany({ where: { tenantId }, orderBy: { lastSeen: 'desc' }, take: 20 }),
       prisma.adminAuditLog.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' }, take: 30 }),
@@ -201,11 +204,8 @@ export const getTenantDetail = async (req: Request, res: Response): Promise<void
         errorLogs,
         auditLogs,
         activity: {
-          salesCount: allTime._count.id,
-          salesTotal: allTime._sum.finalAmount || 0,
-          salesCount30d: last30._count.id,
-          salesTotal30d: last30._sum.finalAmount || 0,
           lastSaleAt: lastOrder?.createdAt || null,
+          lastActivityAt,
         },
       },
     });
