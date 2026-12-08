@@ -40,6 +40,11 @@ export const createProductSchema = z.object({
   duration: z.string().optional().nullable(),
   recurringType: z.string().optional().nullable(),
   recurringPrice: z.number().min(0).optional().nullable(),
+  isIngredient: z.boolean().optional(),
+  recipe: z.object({
+    yield: z.number().int().min(1).max(100000),
+    items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().positive().max(1000000) })).min(1).max(30),
+  }).optional().nullable(),
 });
 
 export const updateProductSchema = createProductSchema.partial();

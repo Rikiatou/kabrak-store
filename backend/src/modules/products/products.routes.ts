@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getAll, getOne, create, update, remove, findByBarcode, getLowStock, restock, recordLosses, getLosses } from './products.controller';
+import { getAll, getOne, create, update, remove, findByBarcode, getLowStock, restock, recordLosses, getLosses, recordProduction, getProductionPlan } from './products.controller';
 import { validate } from '../../middleware/validate';
 import { authorize } from '../../middleware/auth';
 import { createProductSchema, updateProductSchema } from './products.schema';
@@ -10,6 +10,8 @@ router.get('/', getAll);
 router.get('/low-stock', getLowStock);
 router.get('/losses', authorize('OWNER', 'MANAGER'), getLosses);
 router.post('/losses', authorize('OWNER', 'MANAGER'), recordLosses);
+router.get('/production/plan', authorize('OWNER', 'MANAGER'), getProductionPlan);
+router.post('/production', authorize('OWNER', 'MANAGER'), recordProduction);
 router.get('/barcode/:code', findByBarcode);
 router.get('/:id', getOne);
 router.post('/', authorize('OWNER', 'MANAGER'), validate(createProductSchema), create);

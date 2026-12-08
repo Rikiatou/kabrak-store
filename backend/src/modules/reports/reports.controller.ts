@@ -304,6 +304,14 @@ export const getSalesReport = async (req: Request, res: Response): Promise<void>
       s.cancelledAmount += o.finalAmount;
     }
 
+    const lossGroups = await prisma.stockLoss.groupBy({
+      by: ['productName', 'variant'],
+      where: { tenantId, createdAt: { gte: start, lt: end } },
+      _sum: { quantity: true, amount: true },
+    });
+    const lossesByProduct = lossGroups
+      .map((g) => ({ name: g.variant ? `${g.productName} · ${g.variant}` : g.productName, quantity: g._sum.quantity || 0, amount: g._sum.amount || 0 }))
+      .sort((a, b) => b.amount - a.amount || b.quantity - a.quantity);
     const productRows = [...products.values()].map((p) => ({ ...p, profit: p.amount - p.cost }));
     const unsold = stockedProducts
       .filter((p) => !soldIds.has(p.id))
@@ -349,6 +357,7 @@ export const getSalesReport = async (req: Request, res: Response): Promise<void>
         unsold: unsold.slice(0, 15),
         unsoldCount: unsold.length,
         belowCost: [...belowCost.values()].sort((a, b) => b.loss - a.loss),
+        lossesByProduct,
         categories: [...categories.values()].sort((a, b) => b.amount - a.amount),
         byHour,
         byWeekday,
@@ -368,6 +377,7 @@ export const getSalesReport = async (req: Request, res: Response): Promise<void>
         topProducts: report.topProducts.map(({ cost: _c, profit: _p, ...x }) => x),
         bestMargins: [],
         belowCost: [],
+        lossesByProduct: report.lossesByProduct.map(({ amount: _a, ...x }) => x),
         categories: report.categories.map(({ profit: _p, ...x }) => x),
         unsold: report.unsold.map(({ value: _v, ...x }) => x),
         totalProfit: undefined,

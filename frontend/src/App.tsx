@@ -49,6 +49,7 @@ const ActivityPage = lazyPage(() => import('./pages/ActivityPage').then(m => ({ 
 const DebtsPage = lazyPage(() => import('./pages/DebtsPage').then(m => ({ default: m.DebtsPage })));
 const ClosingPage = lazyPage(() => import('./pages/ClosingPage').then(m => ({ default: m.ClosingPage })));
 const AgendaPage = lazyPage(() => import('./pages/AgendaPage').then(m => ({ default: m.AgendaPage })));
+const ResellersPage = lazyPage(() => import('./pages/ResellersPage').then(m => ({ default: m.ResellersPage })));
 const GuidePage = lazyPage(() => import('./pages/GuidePage').then(m => ({ default: m.GuidePage })));
 
 const PageLoader = () => (
@@ -234,6 +235,7 @@ function App() {
           <Route path="/activity" element={<PlanGuard plans={['SHOP','BUSINESS']}><ActivityPage /></PlanGuard>} />
           <Route path="/closing" element={<ModeGuard mode="PRODUCT"><ClosingPage /></ModeGuard>} />
           <Route path="/agenda" element={<ModeGuard mode="PRODUCT"><AgendaPage /></ModeGuard>} />
+          <Route path="/resellers" element={<ModeGuard mode="PRODUCT"><ResellersPage /></ModeGuard>} />
           <Route path="/purchases" element={<ModeGuard mode="PRODUCT"><PurchasesPage /></ModeGuard>} />
           <Route path="/suppliers" element={<PlanGuard plans={['SHOP','BUSINESS']}><SuppliersPage /></PlanGuard>} />
           <Route path="/settings" element={<SettingsPage />} />

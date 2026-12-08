@@ -52,6 +52,7 @@ interface SalesReport {
   unsold: Array<{ name: string; stock: number; value: number }>;
   unsoldCount: number;
   belowCost: Array<{ name: string; quantity: number; unitPrice: number; unitCost: number; loss: number }>;
+  lossesByProduct?: Array<{ name: string; quantity: number; amount?: number }>;
   categories: Array<{ name: string; quantity: number; amount: number; profit: number }>;
   byHour: Array<{ hour: number; orders: number; sales: number }>;
   byWeekday: Array<{ day: number; orders: number; sales: number }>;
@@ -483,6 +484,19 @@ function ProductReports() {
               </div>
             ) : <Empty text={noSales} />}
           </Section>
+
+          {(data.lossesByProduct?.length ?? 0) > 0 && (
+            <Section title={fr ? 'Pertes par produit' : 'Losses by product'} sub={fr ? 'Invendus, périmés et cassés : produisez moins de ceux du haut' : 'Unsold, expired and broken: make fewer of the top ones'}>
+              <div className="space-y-1.5">
+                {data.lossesByProduct!.map((x) => (
+                  <div key={x.name} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="truncate text-gray-900 dark:text-white">{x.quantity} × {x.name}</span>
+                    {showCosts && x.amount !== undefined && <span className="shrink-0 tabular-nums text-red-600">−{formatCurrency(x.amount)}</span>}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
 
           {showCosts && data.belowCost.length > 0 && (
             <Section title={fr ? 'Vendus en dessous du prix d\'achat' : 'Sold below cost'} sub={fr ? 'Vérifiez le prix de vente ou le prix d\'achat de ces produits' : 'Check the selling or purchase price of these products'}>

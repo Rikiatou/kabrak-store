@@ -21,6 +21,8 @@ const storefrontOrderSchema = z.object({
   customerName: z.string().trim().min(2).max(80),
   customerPhone: z.string().trim().min(6).max(25),
   note: z.string().trim().max(500).optional(),
+  // Cakes and made-to-order: day the customer wants to collect
+  pickupDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   items: z.array(z.object({
     productId: z.string().uuid(),
     quantity: z.number().int().min(1).max(100),
@@ -124,7 +126,7 @@ export const getPublicProducts = async (req: Request, res: Response): Promise<vo
       res.status(403).json({ success: false, code: 'STOREFRONT_LOCKED', message: 'Boutique en ligne indisponible' });
       return;
     }
-    const where: Record<string, unknown> = { tenantId: tenant.id, isActive: true };
+    const where: Record<string, unknown> = { tenantId: tenant.id, isActive: true, isIngredient: false };
     if (category) where.businessType = category;
     if (search) where.name = { contains: search, mode: 'insensitive' };
     const products = await prisma.product.findMany({
@@ -187,7 +189,7 @@ export const createStorefrontOrder = async (req: Request, res: Response): Promis
 
     const order = await prisma.$transaction(async (tx) => {
       const products = await tx.product.findMany({
-        where: { id: { in: data.items.map((i) => i.productId) }, tenantId: tenant.id, isActive: true },
+        where: { id: { in: data.items.map((i) => i.productId) }, tenantId: tenant.id, isActive: true, isIngredient: false },
         select: STOCK_SELECT,
       });
       const byId = new Map(products.map((p) => [p.id, p]));
@@ -224,8 +226,11 @@ export const createStorefrontOrder = async (req: Request, res: Response): Promis
       const priceOf = (p: (typeof lines)[number]['p'], item: (typeof lines)[number]['item']) => tieredItemPrice(p, item.variant, item.pack, mainQty.get(p.id) ?? 0);
       const total = lines.reduce((sum, { item, p }) => sum + priceOf(p, item) * item.quantity, 0);
       const options = lines.filter(({ item }) => item.option).map(({ item, p }) => `${p.name}: ${item.option}`);
+      const pickup = data.pickupDate ? new Date(`${data.pickupDate}T12:00:00`) : null;
+      const dueDate = pickup && !Number.isNaN(pickup.getTime()) && pickup.getTime() > Date.now() - 86400000 ? pickup : null;
       const notes = [
         `Commande en ligne (vitrine) · ${data.customerName} · ${data.customerPhone}`,
+        dueDate ? `Retrait souhaité : ${dueDate.toLocaleDateString('fr-FR')}` : '',
         ...options,
         data.note ? `Note: ${data.note}` : '',
       ].filter(Boolean).join('\n');
@@ -238,6 +243,7 @@ export const createStorefrontOrder = async (req: Request, res: Response): Promis
           discount: 0,
           finalAmount: total,
           notes,
+          dueDate,
           tenantId: tenant.id,
           clientId,
           createdById: owner.id,

@@ -8,6 +8,7 @@ export const getAll = async (req: Request, res: Response): Promise<void> => {
     const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
 
     const where: Record<string, unknown> = { tenantId: req.user!.tenantId };
+    if (req.query.resellers === 'true') where.isReseller = true;
     if (search) {
       where.OR = [
         { name: { contains: search as string, mode: 'insensitive' } },
@@ -63,7 +64,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
     }
 
     const client = await prisma.client.create({
-      data: { name: String(name).trim(), phone, email, address, tenantId: req.user!.tenantId },
+      data: { name: String(name).trim(), phone, email, address, isReseller: req.body.isReseller === true, tenantId: req.user!.tenantId },
     });
 
     res.status(201).json({ success: true, data: client });
@@ -89,7 +90,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
 
     const client = await prisma.client.update({
       where: { id },
-      data: { name, phone, email, address },
+      data: { name, phone, email, address, isReseller: typeof req.body.isReseller === 'boolean' ? req.body.isReseller : undefined },
     });
 
     res.json({ success: true, data: client });

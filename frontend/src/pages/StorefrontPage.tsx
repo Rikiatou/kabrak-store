@@ -56,6 +56,9 @@ interface Product {
   priceTiers?: Array<{ minQty: number; price: number }> | null;
 }
 
+// Made-to-order shops: the customer picks the day, the order lands in the Agenda
+const PICKUP_CATEGORIES = new Set(['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'CATERING', 'EVENT_DECORATION']);
+
 export function StorefrontPage() {
   const { slug } = useParams<{ slug: string }>();
   const [tenant, setTenant] = useState<Tenant | null>(null);
@@ -67,7 +70,7 @@ export function StorefrontPage() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [picking, setPicking] = useState<{ product: Product; variant: string; option: string; quantity: number } | null>(null);
   const [checkout, setCheckout] = useState(false);
-  const [customer, setCustomer] = useState({ name: '', phone: '', note: '' });
+  const [customer, setCustomer] = useState({ name: '', phone: '', note: '', pickupDate: '' });
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState<{ reference: string; message: string } | null>(null);
   const [viewing, setViewing] = useState<{ product: Product; index: number } | null>(null);
@@ -105,6 +108,7 @@ export function StorefrontPage() {
   }, [slug]);
 
   const apiBase = (import.meta.env.VITE_API_URL || '/api').replace(/\/api$/, '');
+  const takesPickupDate = !!tenant?.businessCategories?.some((c) => PICKUP_CATEGORIES.has(c));
   const homeIcon = tenant?.logo && slug ? `${apiBase}/api/public/icon/${encodeURIComponent(slug)}` : '/icon-192.png';
 
   // Home-screen name, icon and colour of the shop, so customers can keep the storefront like an app.
@@ -230,6 +234,7 @@ export function StorefrontPage() {
         customerName: customer.name.trim(),
         customerPhone: customer.phone.trim(),
         note: customer.note.trim() || undefined,
+        pickupDate: customer.pickupDate || undefined,
         items: cart.map((l) => ({ productId: l.product.id, quantity: l.quantity, variant: l.variant || undefined, option: l.option || undefined, pack: hasPack(l.product) || undefined })),
       });
       const ref = res.data.data.reference as string;
@@ -238,6 +243,7 @@ export function StorefrontPage() {
         ...cart.map((l) => `- ${l.quantity} x ${lineLabel(l)} : ${formatCurrency(l.quantity * linePrice(l))}`),
         `Total : ${formatCurrency(cartTotal)}`,
         `Nom : ${customer.name.trim()} · Tél : ${customer.phone.trim()}`,
+        customer.pickupDate ? `${fr ? 'Retrait' : 'Pickup'} : ${new Date(`${customer.pickupDate}T12:00:00`).toLocaleDateString(fr ? 'fr-FR' : 'en-GB')}` : '',
         customer.note.trim() ? `Note : ${customer.note.trim()}` : '',
       ].filter(Boolean).join('\n');
       setDone({ reference: ref, message });
@@ -572,6 +578,12 @@ export function StorefrontPage() {
             <div className="space-y-2">
               <input value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} placeholder={fr ? 'Votre nom *' : 'Your name *'} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm" />
               <input value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} type="tel" placeholder={fr ? 'Votre téléphone / WhatsApp *' : 'Your phone / WhatsApp *'} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm" />
+              {takesPickupDate && (
+                <label className="block text-xs text-gray-500">
+                  {fr ? 'Date de retrait ou de livraison souhaitée' : 'Preferred pickup or delivery date'}
+                  <input type="date" min={new Date().toISOString().slice(0, 10)} value={customer.pickupDate} onChange={(e) => setCustomer({ ...customer, pickupDate: e.target.value })} className="mt-1 w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900" />
+                </label>
+              )}
               <textarea value={customer.note} onChange={(e) => setCustomer({ ...customer, note: e.target.value })} rows={2} placeholder={fr ? 'Adresse de livraison, date souhaitée, message…' : 'Delivery address, preferred date, message…'} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm" />
             </div>
             <button onClick={submitOrder} disabled={sending || cart.length === 0} className="w-full py-3 rounded-xl text-white font-semibold disabled:opacity-50" style={{ background: accentColor }}>
