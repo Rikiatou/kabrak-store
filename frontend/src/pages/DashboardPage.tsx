@@ -9,6 +9,7 @@ import { StatTile } from '@/components/StatTile';
 import { canSeeCosts } from '@/lib/modules';
 import { OfflineAlerts } from '@/components/OfflineBanner';
 import { storefrontAccess } from '@/lib/storefront';
+import { ReviewCard } from '@/components/ReviewCard';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 
@@ -460,6 +461,8 @@ export function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      <ReviewCard />
 
       {/* Content area */}
       {isService ? (

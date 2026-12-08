@@ -940,3 +940,25 @@ model StockLoss {
   @@index([tenantId, createdAt])
   @@map("stock_losses")
 }
+
+// ─── TESTIMONIALS (customer reviews, published only after admin approval) ─────────
+
+model Testimonial {
+  id           String    @id @default(uuid())
+  tenantId     String    @unique
+  userId       String
+  rating       Int
+  message      String
+  authorName   String
+  businessName String
+  city         String?
+  consent      Boolean   @default(false)
+  status       String    @default("PENDING")
+  language     String    @default("fr")
+  reviewedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@map("testimonials")
+}

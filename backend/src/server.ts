@@ -34,6 +34,7 @@ import { recordError, requestContext, patchConsoleError } from './modules/errors
 import { startRecurringBillingCron } from './cron/recurringBilling';
 import activityRoutes from './modules/activity/activity.routes';
 import offlineRoutes from './modules/offline/offline.routes';
+import testimonialRoutes from './modules/testimonials/testimonials.routes';
 
 process.on('uncaughtException', (err) => {
   console.error('[FATAL] Uncaught exception:', err);
@@ -161,6 +162,7 @@ app.use('/api/ai', authenticate, requireActiveSubscription, requireModule('ai-re
 app.use('/api/activity', authenticate, requireActiveSubscription, activityRoutes);
 // No subscription check: a device must be able to say it still holds sales
 app.use('/api/offline', authenticate, offlineRoutes);
+app.use('/api/testimonials', authenticate, testimonialRoutes);
 
 // 404
 app.use((_req, res) => {
