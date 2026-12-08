@@ -2,8 +2,8 @@ import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
-import { config } from '../../config';
 import { billingTenantId } from '../../utils/branches';
+import { frontendOrigin } from '../../utils/origin';
 import { generateInvoiceNumber } from '../../utils/invoiceNumber';
 import { generatePublicToken, generateReference } from '../orders/orders.controller';
 import { StockError, STOCK_SELECT, itemCost, moveStock, notifyLowStock, isMainMode, readVariants, tieredItemPrice, unitsPerItem } from '../../utils/stock';
@@ -50,12 +50,7 @@ export const getTenantBySlug = async (req: Request, res: Response): Promise<void
   }
 };
 
-/** Frontend origin the storefront runs on: the caller's own origin when it is allowed, else the first FRONTEND_URL. */
-function storefrontOrigin(req: Request): string {
-  const allowed = config.frontendUrl.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
-  const asked = String(req.query.origin || req.get('Origin') || '').replace(/\/$/, '');
-  return asked && (allowed.includes(asked) || config.nodeEnv === 'development') ? asked : (allowed[0] || '');
-}
+const storefrontOrigin = frontendOrigin;
 
 /** Web app manifest so customers can add the shop's storefront (not the KABRAK back office) to their home screen. */
 export const getStorefrontManifest = async (req: Request, res: Response): Promise<void> => {

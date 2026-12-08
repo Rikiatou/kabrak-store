@@ -5,6 +5,7 @@ import { prisma } from '../../config/prisma';
 import { config } from '../../config';
 import { RegisterInput, LoginInput } from './auth.schema';
 import { sendPasswordResetEmail } from '../../services/mailer';
+import { frontendOrigin } from '../../utils/origin';
 import { logActivity } from '../../utils/activity';
 import { billingTenantId, groupTenants } from '../../utils/branches';
 
@@ -336,9 +337,10 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
       });
     }
 
-    // Always respond OK to avoid user enumeration
+    // Same answer whether or not the account exists (no user enumeration); the link only ever goes to the account's email
+    const done = () => res.json({ success: true, message: 'Si ce compte existe, un lien de réinitialisation a été envoyé à son adresse email.' });
     if (!user || !user.isActive) {
-      res.json({ success: true, message: 'Si ce compte existe, un lien de réinitialisation a été généré.' });
+      done();
       return;
     }
 
@@ -350,20 +352,9 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
       { expiresIn: '1h' }
     );
 
-    const resetUrl = `${config.frontendUrl}/reset-password?token=${token}`;
-
-    // If email provided, send email
-    if (email) {
-      await sendPasswordResetEmail(email, resetUrl, user.tenant?.language || 'fr');
-      res.json({ success: true, message: 'Si cet email existe, un lien de réinitialisation a été envoyé.' });
-    } else {
-      // If phone only, return the reset link for WhatsApp/copy
-      res.json({
-        success: true,
-        resetUrl,
-        message: 'Lien de réinitialisation généré.',
-      });
-    }
+    const resetUrl = `${frontendOrigin(req)}/reset-password?token=${token}`;
+    if (user.email) await sendPasswordResetEmail(user.email, resetUrl, user.tenant?.language || 'fr');
+    done();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to process request';
     res.status(500).json({ success: false, message });
