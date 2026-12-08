@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { prisma } from '../config/prisma';
 import { UserRole } from '@prisma/client';
+import { effectivePlan } from '../utils/plan';
 
 export interface AuthUser {
   id: string;
@@ -132,17 +133,14 @@ export const requirePlan = (...plans: ('STORE' | 'SHOP' | 'BUSINESS')[]) => {
       return;
     }
 
-    const tenant = await prisma.tenant.findUnique({
-      where: { id: req.user.tenantId },
-      select: { plan: true },
-    });
+    const plan = await effectivePlan(req.user.tenantId);
 
-    if (!tenant) {
+    if (!plan) {
       res.status(404).json({ success: false, message: 'Tenant not found' });
       return;
     }
 
-    if (!plans.includes(tenant.plan as 'STORE' | 'SHOP' | 'BUSINESS')) {
+    if (!plans.includes(plan)) {
       res.status(403).json({
         success: false,
         message: 'Cette fonction nécessite une offre supérieure.',

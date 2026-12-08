@@ -8,6 +8,7 @@ import { canSeeCosts } from '@/lib/modules';
 import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { usePlan } from '@/lib/plan';
 
 interface PlanRow { productId: string; variant: string | null; name: string; stock: number; avgSold: number; avgUnsold: number; suggested: number }
 interface Plan { basis: 'weekday' | 'recent'; days: number; rows: PlanRow[] }
@@ -20,7 +21,7 @@ const keyOf = (r: { productId: string; variant: string | null }) => `${r.product
 export function ProductionModal({ fr, onClose, onSaved }: { fr: boolean; onClose: () => void; onSaved: () => void }) {
   const [tab, setTab] = useState<'today' | 'recipes'>('today');
   // Suggestions and recipes come with SHOP and BUSINESS
-  const premium = (useAuthStore((s) => s.tenant?.plan) || 'STORE') !== 'STORE';
+  const premium = usePlan() !== 'STORE';
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
       <div className="bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>

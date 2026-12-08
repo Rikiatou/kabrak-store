@@ -8,6 +8,7 @@ import {
   Factory, ChefHat, PackageMinus,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
+import { usePlan } from '@/lib/plan';
 
 interface GuideModule {
   key: string;
@@ -992,7 +993,7 @@ function markDone(key: string) {
 export function GuidePage() {
   const { language, tenant } = useAuthStore();
   const fr = language === 'fr';
-  const plan = tenant?.plan || 'STORE';
+  const plan = usePlan();
   const mode = tenant?.businessMode || 'PRODUCT';
 
   const [selected, setSelected] = useState<string | null>(null);

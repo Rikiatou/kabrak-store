@@ -5,6 +5,8 @@ import {
   Heart, Store, FolderKanban, RefreshCw, Monitor, Settings, TrendingDown, Building2, Sparkles, Briefcase, BookOpen, ClipboardCheck, CalendarDays, HandCoins, History, PackagePlus } from 'lucide-react';
 
 import { ALWAYS_ALLOWED, canAccess } from './modules';
+import { effectivePlan } from './plan';
+import { useAuthStore } from '@/stores/authStore';
 
 export type BusinessMode = 'PRODUCT' | 'SERVICE';
 
@@ -64,6 +66,7 @@ type NavTenant = { plan: string; businessMode?: BusinessMode; businessCategories
 // Modules available to this shop (plan, business mode, order-based categories).
 export function navItemsFor(tenant: NavTenant): NavItem[] {
   const businessMode = tenant?.businessMode || 'PRODUCT';
+  const plan = effectivePlan(tenant?.plan, useAuthStore.getState().subscription);
   const isOrderBased = !!(tenant?.businessCategories?.length &&
     tenant.businessCategories.every((cat) => ORDER_BASED_CATEGORIES.has(cat)));
   return navItems.filter((item) => {
@@ -73,7 +76,7 @@ export function navItemsFor(tenant: NavTenant): NavItem[] {
       if (item.modes && !item.modes.includes(businessMode)) return false;
       return true;
     }
-    if (item.plans && !(tenant && item.plans.includes(tenant.plan))) return false;
+    if (item.plans && !(tenant && item.plans.includes(plan))) return false;
     if (item.modes && !item.modes.includes(businessMode)) return false;
     return true;
   });

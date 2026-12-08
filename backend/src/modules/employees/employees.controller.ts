@@ -5,6 +5,7 @@ import { prisma } from '../../config/prisma';
 import { UserRole } from '@prisma/client';
 import { sanitizeModules } from '../../config/modules';
 import { logActivity } from '../../utils/activity';
+import { effectivePlan } from '../../utils/plan';
 
 export const getAll = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -39,8 +40,8 @@ export const create = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const tenant = await prisma.tenant.findUnique({ where: { id: req.user!.tenantId }, select: { plan: true } });
-    const userLimit = PLAN_LIMITS[tenant?.plan ?? 'STORE']?.users ?? 1;
+    const plan = await effectivePlan(req.user!.tenantId);
+    const userLimit = PLAN_LIMITS[plan ?? 'STORE']?.users ?? 1;
     const userCount = await prisma.user.count({ where: { tenantId: req.user!.tenantId } });
     if (userCount >= userLimit) {
       res.status(403).json({ success: false, code: 'PLAN_USER_LIMIT', limit: userLimit, message: `Votre offre permet ${userLimit} utilisateur(s)` });

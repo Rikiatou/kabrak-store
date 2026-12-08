@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, ChevronRight, ChevronLeft, CheckCircle } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
+import { usePlan } from '@/lib/plan';
 
 const ONBOARDING_KEY = 'kabrak_onboarding_done';
 
@@ -126,7 +127,7 @@ const getSlides = (plan: string, mode: string, language: string) => {
 export function Onboarding() {
   const { language, tenant } = useAuthStore();
   const fr = language === 'fr';
-  const plan = tenant?.plan || 'STORE';
+  const plan = usePlan();
   const mode = tenant?.businessMode || 'PRODUCT';
   const slides = getSlides(plan, mode, language);
   const [currentSlide, setCurrentSlide] = useState(0);
