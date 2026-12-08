@@ -115,6 +115,7 @@ enum BusinessCategory {
   MINI_MARKET
   WHOLESALE
   MIXED_SHOP
+  BAKERY
   // Product mode — Order-based
   CAKES
   FOOD_BUSINESS
@@ -917,4 +918,25 @@ model StockTransfer {
   @@index([fromTenantId])
   @@index([toTenantId])
   @@map("stock_transfers")
+}
+
+// ─── STOCK LOSS (unsold bread, expired, broken…) ─────────
+// Stock removed without a sale; its cost is subtracted from net profit.
+
+model StockLoss {
+  id          String   @id @default(uuid())
+  tenantId    String
+  productId   String?
+  productName String
+  variant     String?
+  quantity    Int
+  unitCost    Float    @default(0)
+  amount      Float    @default(0)
+  reason      String   @default("UNSOLD")
+  note        String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@map("stock_losses")
 }

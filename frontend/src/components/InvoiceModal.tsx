@@ -122,7 +122,7 @@ export function InvoiceModal({ invoice, onClose }: Props) {
   const primaryCat = categories[0] || '';
   const isFood = ['CAKES', 'FOOD_BUSINESS'].includes(primaryCat);
   const isEvent = ['EVENT_DECORATION', 'CATERING'].includes(primaryCat);
-  const isMarket = ['MINI_MARKET', 'WHOLESALE'].includes(primaryCat);
+  const isMarket = ['MINI_MARKET', 'WHOLESALE', 'BAKERY'].includes(primaryCat);
   const isService = tenant?.businessMode === 'SERVICE';
 
   const invoiceTypeLabel = isEvent ? (fr ? 'Facture de prestation' : 'Service invoice')

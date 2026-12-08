@@ -325,6 +325,7 @@ export const getSalesReport = async (req: Request, res: Response): Promise<void>
           refunds: -(refunds._sum.amount || 0),
           grossProfit: summary.grossProfit,
           expenses: summary.expenses,
+          losses: summary.losses,
           netProfit: summary.netProfit,
           newDebts: newDebts._sum.amountDue || 0,
           newDebtsCount: newDebts._count,
@@ -337,6 +338,7 @@ export const getSalesReport = async (req: Request, res: Response): Promise<void>
           received: previous.received,
           grossProfit: previous.grossProfit,
           expenses: previous.expenses,
+          losses: previous.losses,
           netProfit: previous.netProfit,
         },
         byMethod: summary.byMethod,
@@ -423,6 +425,7 @@ export interface PeriodSummary {
   cost: number;
   grossProfit: number;
   expenses: number;
+  losses: number;
   cashExpenses: number;
   netProfit: number;
   lowStock: number;
@@ -439,7 +442,7 @@ export async function computeSummary(
   expensesBy: 'date' | 'createdAt' = 'date',
 ): Promise<PeriodSummary> {
   const expenseRange = { [expensesBy]: { gte: from, lt: to } };
-  const [orders, cancelledOrders, payments, expenses, cashExpenses, lowStock] = await Promise.all([
+  const [orders, cancelledOrders, payments, expenses, cashExpenses, lowStock, losses] = await Promise.all([
     prisma.order.findMany({
       where: { tenantId, createdAt: { gte: from, lt: to }, status: { not: 'CANCELLED' } },
       include: {
@@ -463,6 +466,7 @@ export async function computeSummary(
       SELECT COUNT(*)::bigint AS count FROM products
       WHERE "tenantId" = ${tenantId} AND "isActive" = true AND "isService" = false AND "totalStock" <= "lowStockAlert"
     `,
+    prisma.stockLoss.aggregate({ where: { tenantId, createdAt: { gte: from, lt: to } }, _sum: { amount: true } }),
   ]);
 
   const byMethod: Record<string, number> = {};
@@ -503,6 +507,7 @@ export async function computeSummary(
     sellers.set(who.id, entry);
   }
   const expenseTotal = expenses._sum.amount || 0;
+  const lossTotal = losses._sum.amount || 0;
   const grossProfit = sales - cost;
 
   return {
@@ -520,8 +525,9 @@ export async function computeSummary(
     cost,
     grossProfit,
     expenses: expenseTotal,
+    losses: lossTotal,
     cashExpenses: cashExpenses._sum.amount || 0,
-    netProfit: grossProfit - expenseTotal,
+    netProfit: grossProfit - expenseTotal - lossTotal,
     lowStock: Number(lowStock[0]?.count ?? 0),
   };
 }
