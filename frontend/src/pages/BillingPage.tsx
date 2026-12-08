@@ -21,14 +21,14 @@ function paysByOrangeCameroon(phone?: string, currency?: string): boolean {
 }
 
 const PLANS = [
-  { value: 'STORE', price: 4900, icon: Shield, features: ['Caisse POS (hors ligne)', 'Rapport Z', 'Produits & stock', 'Commandes', 'Clients', 'Factures WhatsApp', 'Dépenses & Bénéfice net', 'Dashboard & stats', 'Logo & couleur facture'], quote: false },
-  { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Catégories & organisation', 'Livraisons & suivi', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés', 'Boutique en ligne (panier)'], quote: false },
+  { value: 'STORE', price: 4900, icon: Shield, features: ['Caisse POS (hors ligne)', 'Rapport Z', 'Produits & stock', 'Commandes', 'Clients', 'Factures WhatsApp', 'Dépenses & Bénéfice net', 'Dashboard & stats', 'Logo & couleur facture', 'Production du jour & invendus'], quote: false },
+  { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Catégories & organisation', 'Livraisons & suivi', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés', 'Boutique en ligne (panier)', 'Conseil de production, recettes & revendeurs'], quote: false },
   { value: 'BUSINESS', price: 14900, icon: Star, features: ['Tout SHOP +', 'Multi-magasins', 'Employés illimités', 'Rapports IA', 'Lien WhatsApp commande'], quote: false },
 ];
 
 const ORDER_BASED_PLANS = [
-  { value: 'STORE', price: 4900, icon: Shield, features: ['Produits & stock', 'Commandes WhatsApp', 'Clients', 'Factures WhatsApp', 'Dépenses & Bénéfice net', 'Dashboard & stats'], quote: false },
-  { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Livraisons & suivi', 'Catégories & organisation', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés', 'Boutique en ligne (panier)'], quote: false },
+  { value: 'STORE', price: 4900, icon: Shield, features: ['Produits & stock', 'Commandes WhatsApp', 'Clients', 'Factures WhatsApp', 'Dépenses & Bénéfice net', 'Dashboard & stats', 'Production du jour & invendus'], quote: false },
+  { value: 'SHOP', price: 9900, icon: Zap, features: ['Tout STORE +', 'Livraisons & suivi', 'Catégories & organisation', 'Programme fidélité', 'Employés (3)', 'Fournisseurs', 'Rapports avancés', 'Boutique en ligne (panier)', 'Conseil de production, recettes & revendeurs'], quote: false },
   { value: 'BUSINESS', price: 14900, icon: Star, features: ['Tout SHOP +', 'Multi-magasins', 'Employés illimités', 'Rapports IA', 'Lien WhatsApp commande'], quote: false },
 ];
 
@@ -43,6 +43,7 @@ const FEATURE_EN: Record<string, string> = {
   'Livraisons & suivi': 'Deliveries & tracking', 'Programme fidélité': 'Loyalty programme', 'Employés (3)': 'Employees (3)',
   'Fournisseurs': 'Suppliers', 'Rapports avancés': 'Advanced reports', 'Tout SHOP +': 'All of SHOP +', 'Multi-magasins': 'Multi-store',
   'Employés illimités': 'Unlimited employees', 'Boutique en ligne (panier)': 'Online shop (cart)', 'Caisse POS (hors ligne)': 'POS register (offline)', 'Rapport Z': 'Z report', 'Rapports IA': 'AI reports',
+  'Production du jour & invendus': "Today's production & unsold items", 'Conseil de production, recettes & revendeurs': 'Production suggestions, recipes & resellers',
   'Lien WhatsApp commande': 'WhatsApp order link', 'Support prioritaire': 'Priority support', 'Commandes WhatsApp': 'WhatsApp orders',
 };
 const DURATION_EN: Record<number, string> = { 1: '1 month', 3: '3 months', 6: '6 months', 12: '1 year' };

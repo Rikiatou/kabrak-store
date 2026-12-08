@@ -119,6 +119,7 @@ function PlanGuard({ plans, children }: { plans: string[]; children: React.React
     '/loyalty': { fr: ['Programme fidélité', 'Points & récompenses clients'], en: ['Loyalty program', 'Client points & rewards'] },
     '/pos': { fr: ['Caisse enregistreuse POS', 'Scan produit', 'Ticket immédiat'], en: ['POS cash register', 'Product scanning', 'Instant receipt'] },
     '/employees': { fr: ['Gestion des employés', 'Accès multi-utilisateurs'], en: ['Employee management', 'Multi-user access'] },
+    '/resellers': { fr: ['Dépôts chez les revendeurs', 'Retours et paiements du soir', 'Reste dû dans Dettes'], en: ['Reseller drop-offs', 'Evening returns and payments', 'Balance in Debts'] },
     '/reports': { fr: ['Rapports avancés', 'Bénéfice net', 'Top clients & périodes'], en: ['Advanced reports', 'Net profit', 'Top clients & periods'] },
   };
 
@@ -235,7 +236,7 @@ function App() {
           <Route path="/activity" element={<PlanGuard plans={['SHOP','BUSINESS']}><ActivityPage /></PlanGuard>} />
           <Route path="/closing" element={<ModeGuard mode="PRODUCT"><ClosingPage /></ModeGuard>} />
           <Route path="/agenda" element={<ModeGuard mode="PRODUCT"><AgendaPage /></ModeGuard>} />
-          <Route path="/resellers" element={<ModeGuard mode="PRODUCT"><ResellersPage /></ModeGuard>} />
+          <Route path="/resellers" element={<ModeGuard mode="PRODUCT"><PlanGuard plans={['SHOP','BUSINESS']}><ResellersPage /></PlanGuard></ModeGuard>} />
           <Route path="/purchases" element={<ModeGuard mode="PRODUCT"><PurchasesPage /></ModeGuard>} />
           <Route path="/suppliers" element={<PlanGuard plans={['SHOP','BUSINESS']}><SuppliersPage /></PlanGuard>} />
           <Route path="/settings" element={<SettingsPage />} />

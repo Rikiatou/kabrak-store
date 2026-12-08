@@ -295,7 +295,7 @@ const ALL_MODULES: GuideModule[] = [
       fr: [
         'Va dans Produits → bouton « Production » → onglet « Production du jour ».',
         'Chaque produit montre son stock, ce qui se vend par jour (~) et les invendus par jour.',
-        '« Conseil » = moyenne vendue le même jour de la semaine (ou les derniers jours), moins le stock restant.',
+        '« Conseil » (offres SHOP et BUSINESS) = moyenne vendue le même jour de la semaine (ou les derniers jours), moins le stock restant.',
         'Touche « Remplir avec les quantités conseillées », corrige si besoin, puis « Ajouter au stock ».',
         'Si le produit a une recette, les ingrédients (farine, sucre…) sont retirés du stock en même temps.',
         '💡 Notez les invendus chaque soir : le conseil devient plus juste et vous jetez moins.',
@@ -303,7 +303,7 @@ const ALL_MODULES: GuideModule[] = [
       en: [
         'Go to Products → “Production” button → “Today’s production” tab.',
         'Each product shows its stock, what sells per day (~) and unsold items per day.',
-        '“Suggested” = average sold on the same weekday (or recent days), minus stock left.',
+        '“Suggested” (SHOP and BUSINESS plans) = average sold on the same weekday (or recent days), minus stock left.',
         'Tap “Fill with suggested quantities”, adjust if needed, then “Add to stock”.',
         'If the product has a recipe, its ingredients (flour, sugar…) are taken out of stock at the same time.',
         '💡 Record unsold items every evening: suggestions get better and you throw away less.',
@@ -341,6 +341,7 @@ const ALL_MODULES: GuideModule[] = [
       ],
     },
     link: '/products',
+    plans: ['SHOP', 'BUSINESS'],
     modes: ['PRODUCT'],
     categories: ['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'CATERING'],
   },
@@ -394,6 +395,7 @@ const ALL_MODULES: GuideModule[] = [
       ],
     },
     link: '/resellers',
+    plans: ['SHOP', 'BUSINESS'],
     modes: ['PRODUCT'],
     categories: ['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'MINI_MARKET', 'WHOLESALE'],
   },
