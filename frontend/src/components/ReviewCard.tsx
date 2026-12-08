@@ -6,7 +6,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-const GOOGLE_REVIEW_URL = import.meta.env.VITE_GOOGLE_REVIEW_URL as string | undefined;
+// KABRAK ENG business profile on Google Maps (Limbe)
+const GOOGLE_REVIEW_URL = (import.meta.env.VITE_GOOGLE_REVIEW_URL as string | undefined) || 'https://www.google.com/maps?cid=4865741573352839527';
 const HIDE_KEY = 'kabrak_review_hidden';
 
 interface Review { rating: number; message: string; authorName: string; city: string | null; consent: boolean; status: string }
