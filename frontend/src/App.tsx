@@ -16,6 +16,7 @@ import { useTranslation } from './i18n/useTranslation';
 
 // Lazy-load authenticated pages to reduce initial bundle size
 import { reloadOnStaleChunk } from '@/lib/staleChunk';
+import { usePlan } from './lib/plan';
 const lazyPage: typeof lazy = (load) => lazy(() => load()
   .then((m) => {
     if (!m?.default) throw new Error('Failed to fetch dynamically imported module');
@@ -104,10 +105,9 @@ function DeliveriesGuard({ children }: { children: React.ReactNode }) {
 }
 
 function PlanGuard({ plans, children }: { plans: string[]; children: React.ReactNode }) {
-  const tenant = useAuthStore((s) => s.tenant);
   const { language } = useTranslation();
   const fr = language === 'fr';
-  const plan = tenant?.plan || 'STORE';
+  const plan = usePlan();
   if (plans.includes(plan)) return <>{children}</>;
 
   const whatsappLink = `https://wa.me/237653561862?text=${encodeURIComponent(fr ? 'Bonjour, je voudrais upgrader mon plan KABRAK Store vers SHOP pour accéder au stock et à la caisse.' : 'Hello, I would like to upgrade my KABRAK Store plan to SHOP to access stock and POS.')}`;

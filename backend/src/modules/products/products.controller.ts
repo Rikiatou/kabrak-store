@@ -5,6 +5,7 @@ import { CreateProductInput, UpdateProductInput } from './products.schema';
 import { StockError, STOCK_SELECT, lowStockLines, moveStock, notifyLowStock, readVariants, readTiers } from '../../utils/stock';
 import { canSeeCosts, hideProductCost } from '../../utils/costs';
 import { logActivity } from '../../utils/activity';
+import { effectivePlan } from '../../utils/plan';
 
 const PAYMENT_METHODS = ['CASH', 'MOBILE_MONEY', 'ORANGE_MONEY', 'MTN_MOMO', 'BANK_TRANSFER', 'OTHER'];
 
@@ -446,8 +447,8 @@ export const getLosses = async (req: Request, res: Response): Promise<void> => {
 };
 
 const hasRecipes = async (tenantId: string) => {
-  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { plan: true } });
-  return tenant?.plan === 'SHOP' || tenant?.plan === 'BUSINESS';
+  const plan = await effectivePlan(tenantId);
+  return plan === 'SHOP' || plan === 'BUSINESS';
 };
 const RECIPES_LOCKED = { success: false, code: 'PLAN_REQUIRED', requiredPlans: ['SHOP', 'BUSINESS'], message: 'Les recettes sont incluses dans les offres SHOP et BUSINESS.' };
 

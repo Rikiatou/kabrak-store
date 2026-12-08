@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/prisma';
 import { billingTenantId } from '../utils/branches';
+import { effectivePlan } from '../utils/plan';
 
 export const requireActiveSubscription = async (
   req: Request,
@@ -14,8 +15,7 @@ export const requireActiveSubscription = async (
 
   const subTenantId = await billingTenantId(req.user.tenantId);
   if (subTenantId !== req.user.tenantId) {
-    const parent = await prisma.tenant.findUnique({ where: { id: subTenantId }, select: { plan: true } });
-    if (parent?.plan !== 'BUSINESS') {
+    if ((await effectivePlan(subTenantId)) !== 'BUSINESS') {
       res.status(403).json({
         success: false,
         message: 'La 2e boutique est incluse avec BUSINESS. Repassez la boutique principale en BUSINESS.',

@@ -12,6 +12,7 @@ import { storefrontAccess } from '@/lib/storefront';
 import { ReviewCard } from '@/components/ReviewCard';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
+import { usePlan } from '@/lib/plan';
 
 interface DashboardData {
   todayOrders: number;
@@ -204,7 +205,7 @@ export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
   const storefront = storefrontAccess(useAuthStore((s) => s.subscription));
-  const plan = tenant?.plan || 'STORE';
+  const plan = usePlan();
   const showCosts = canSeeCosts(useAuthStore((s) => s.user));
   const businessMode = tenant?.businessMode || 'PRODUCT';
   const businessCategories = tenant?.businessCategories || [];

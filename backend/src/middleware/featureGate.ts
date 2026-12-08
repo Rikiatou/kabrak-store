@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { PlanType } from '@prisma/client';
-import { prisma } from '../config/prisma';
+import { effectivePlan } from '../utils/plan';
 
 const PLAN_LEVELS: Record<PlanType, number> = {
   STORE: 1,
@@ -17,17 +17,14 @@ export const requirePlan = (...minimumPlans: PlanType[]) => {
       return;
     }
 
-    const tenant = await prisma.tenant.findUnique({
-      where: { id: req.user.tenantId },
-      select: { plan: true },
-    });
+    const plan = await effectivePlan(req.user.tenantId);
 
-    if (!tenant) {
+    if (!plan) {
       res.status(404).json({ success: false, message: 'Tenant not found' });
       return;
     }
 
-    if (PLAN_LEVELS[tenant.plan] < minLevel) {
+    if (PLAN_LEVELS[plan] < minLevel) {
       res.status(403).json({
         success: false,
         message: `This feature requires a ${minimumPlans.join(' or ')} plan. Upgrade to access it.`,

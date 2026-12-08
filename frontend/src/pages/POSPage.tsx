@@ -16,6 +16,7 @@ import toast from 'react-hot-toast';
 import { cacheGet, cacheSet, queueSale, isNetworkError, newOfflineId } from '@/lib/offline';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { type Sellable, hasMainRange, hasPack, isMainMode, itemLabel, mainPrice, packLabel, packUnits, priceOf, stockText, tierPrice, tieredPrice, tiersText, variantsOf } from '@/lib/variants';
+import { usePlan } from '@/lib/plan';
 
 interface Product extends Sellable {
   id: string;
@@ -75,7 +76,6 @@ function applyLocalSale(list: Product[], sold: CartItem[]): Product[] {
 
 export function POSPage() {
   const { t, language } = useTranslation();
-  const tenant = useAuthStore((s) => s.tenant);
   const [products, setProducts] = useState<Product[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState('');
@@ -123,7 +123,8 @@ export function POSPage() {
     }
   };
 
-  const canScan = tenant?.plan === 'SHOP' || tenant?.plan === 'BUSINESS';
+  const plan = usePlan();
+  const canScan = plan === 'SHOP' || plan === 'BUSINESS';
 
   const debouncedSearch = useDebounce(search);
   const debouncedClientSearch = useDebounce(clientSearch);

@@ -18,13 +18,13 @@ const fail = (res: Response, error: unknown) => {
 const slugify = (name: string) =>
   name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
 
-/** Creating boutiques and moving stock needs the owner's own boutique on an active BUSINESS plan. */
+/** Creating boutiques and moving stock needs the owner's own boutique on an active BUSINESS plan or free trial. */
 export const requireBusinessHome = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const home = await prisma.tenant.findUnique({ where: { id: req.user!.homeTenantId }, include: { subscription: true } });
   const sub = home?.subscription;
   const now = new Date();
   const active = !!sub && (sub.status === 'TRIAL' ? !!sub.trialEndsAt && sub.trialEndsAt > now : sub.status === 'ACTIVE' && sub.endDate > now);
-  if (home?.plan !== 'BUSINESS' || !active) {
+  if ((home?.plan !== 'BUSINESS' && sub?.status !== 'TRIAL') || !active) {
     res.status(403).json({
       success: false,
       code: 'PLAN_REQUIRED',

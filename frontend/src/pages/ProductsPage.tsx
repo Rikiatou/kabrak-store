@@ -16,6 +16,7 @@ import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ProductionModal } from '@/components/ProductionModal';
 import { type Variant, hasMainRange, isLowStock, mainPrice, stockText, variantsOf } from '@/lib/variants';
+import { usePlan } from '@/lib/plan';
 
 interface Product {
   id: string;
@@ -436,7 +437,8 @@ export function ProductsPage() {
   };
 
   const businessTypes = tenant?.businessCategories || ['OTHER'];
-  const canScan = tenant?.plan === 'SHOP' || tenant?.plan === 'BUSINESS';
+  const plan = usePlan();
+  const canScan = plan === 'SHOP' || plan === 'BUSINESS';
 
   return (
     <div className="space-y-4 sm:space-y-6">
