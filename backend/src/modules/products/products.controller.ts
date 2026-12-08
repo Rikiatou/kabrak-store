@@ -337,3 +337,105 @@ export const restock = async (req: Request, res: Response): Promise<void> => {
     res.status(500).json({ success: false, message });
   }
 };
+
+const LOSS_REASONS = ['UNSOLD', 'EXPIRED', 'DAMAGED', 'OTHER'];
+const LOSS_LABELS: Record<string, string> = { UNSOLD: 'Invendus', EXPIRED: 'Périmés', DAMAGED: 'Abîmés / cassés', OTHER: 'Autre perte' };
+
+/** Unsold bread, expired or broken items: removed from stock, cost counted as a loss in the profit. */
+export const recordLosses = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const tenantId = req.user!.tenantId;
+    const reason = LOSS_REASONS.includes(req.body.reason) ? req.body.reason as string : 'UNSOLD';
+    const note = typeof req.body.note === 'string' && req.body.note.trim() ? req.body.note.trim().slice(0, 300) : null;
+    const raw: unknown[] = Array.isArray(req.body.items) ? req.body.items : [];
+    const items = raw
+      .map((x) => {
+        const r = (x || {}) as Record<string, unknown>;
+        return {
+          productId: typeof r.productId === 'string' ? r.productId : '',
+          variant: typeof r.variant === 'string' && r.variant.trim() ? r.variant.trim() : null,
+          quantity: Math.floor(Number(r.quantity)),
+        };
+      })
+      .filter((x) => x.productId && Number.isFinite(x.quantity) && x.quantity > 0);
+    if (items.length === 0 || items.length > 200) {
+      res.status(400).json({ success: false, code: 'INVALID_QUANTITY', message: 'Indiquez au moins une quantité' });
+      return;
+    }
+
+    const ids = [...new Set(items.map((x) => x.productId))];
+    const found = await prisma.product.count({ where: { id: { in: ids }, tenantId } });
+    if (found !== ids.length) {
+      res.status(404).json({ success: false, message: 'Produit introuvable' });
+      return;
+    }
+
+    const lines = await prisma.$transaction(async (tx) => {
+      const out: Array<{ name: string; quantity: number; amount: number }> = [];
+      for (const it of items) {
+        // Re-read each time: two lines may touch different variants of the same product.
+        const product = await tx.product.findFirstOrThrow({ where: { id: it.productId, tenantId }, select: STOCK_SELECT });
+        const variants = readVariants(product.variants);
+        const v = variants.find((x) => x.name.toLowerCase() === (it.variant || '').toLowerCase());
+        if (variants.length > 0 && !v) throw new StockError(`Choisissez la variante de "${product.name}"`);
+        await moveStock(tx, product, it.variant, -it.quantity, true);
+        const unitCost = v?.costPrice ?? product.costPrice ?? 0;
+        const name = it.variant ? `${product.name} · ${it.variant}` : product.name;
+        await tx.stockLoss.create({
+          data: {
+            tenantId, productId: product.id, productName: product.name, variant: it.variant,
+            quantity: it.quantity, unitCost, amount: unitCost * it.quantity, reason, note, createdById: req.user!.id,
+          },
+        });
+        out.push({ name, quantity: it.quantity, amount: unitCost * it.quantity });
+      }
+      return out;
+    });
+
+    const total = lines.reduce((s, l) => s + l.amount, 0);
+    logActivity(
+      req,
+      'STOCK_LOSS',
+      `${LOSS_LABELS[reason]} : ${lines.map((l) => `${l.name} × ${l.quantity}`).join(', ')}`,
+      { type: 'stock_loss' },
+      { reason, note, total, lines },
+    );
+    res.json({ success: true, data: { count: lines.length, amount: canSeeCosts(req.user!.role) ? total : undefined } });
+  } catch (error) {
+    if (error instanceof StockError) {
+      res.status(400).json({ success: false, code: 'STOCK', message: error.message });
+      return;
+    }
+    const message = error instanceof Error ? error.message : 'Failed to record losses';
+    res.status(500).json({ success: false, message });
+  }
+};
+
+export const getLosses = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const tenantId = req.user!.tenantId;
+    const from = typeof req.query.from === 'string' ? new Date(`${req.query.from}T00:00:00`) : new Date(new Date().setHours(0, 0, 0, 0));
+    const to = typeof req.query.to === 'string' ? new Date(new Date(`${req.query.to}T00:00:00`).getTime() + 24 * 3600 * 1000) : new Date(from.getTime() + 24 * 3600 * 1000);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
+      res.status(400).json({ success: false, message: 'Date invalide' });
+      return;
+    }
+    const where = { tenantId, createdAt: { gte: from, lt: to } };
+    const [rows, sum] = await Promise.all([
+      prisma.stockLoss.findMany({ where, orderBy: { createdAt: 'desc' }, take: 200 }),
+      prisma.stockLoss.aggregate({ where, _sum: { amount: true, quantity: true } }),
+    ]);
+    const showCosts = canSeeCosts(req.user!.role);
+    res.json({
+      success: true,
+      data: {
+        items: rows.map((r) => (showCosts ? r : { ...r, unitCost: undefined, amount: undefined })),
+        quantity: sum._sum.quantity || 0,
+        amount: showCosts ? sum._sum.amount || 0 : undefined,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to load losses';
+    res.status(500).json({ success: false, message });
+  }
+};

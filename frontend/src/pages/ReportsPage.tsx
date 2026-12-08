@@ -9,8 +9,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { formatCurrency } from '@/lib/utils';
 import {
   DollarSign, ShoppingCart, Download, FolderKanban, FileText, Wallet, Percent, Undo2, TrendingUp,
-  Receipt, PiggyBank, HandCoins, MessageCircle, Printer, AlertTriangle,
-} from 'lucide-react';
+  Receipt, PiggyBank, HandCoins, MessageCircle, Printer, AlertTriangle, PackageMinus } from 'lucide-react';
 import api, { getApiErrorMessage } from '@/lib/api';
 import toast from 'react-hot-toast';
 
@@ -41,7 +40,7 @@ interface SalesReport {
   summary: {
     orders: number; itemsSold: number; sales: number; received: number; discounts: number;
     returns: number; returnedItems: number; refunds: number; grossProfit: number; expenses: number;
-    netProfit: number; newDebts: number; newDebtsCount: number; averageBasket: number;
+    losses?: number; netProfit: number; newDebts: number; newDebtsCount: number; averageBasket: number;
     cancelled: { count: number; amount: number };
   };
   previous: { orders: number; sales: number; received: number; grossProfit: number; expenses: number; netProfit: number };
@@ -301,6 +300,7 @@ function ProductReports() {
       ...(s.returns > 0 ? [`${fr ? 'Retours' : 'Returns'} : ${formatCurrency(s.returns)}`] : []),
       ...(showCosts ? [`${fr ? 'Bénéfice brut' : 'Gross profit'} : ${formatCurrency(s.grossProfit)}`] : []),
       `${fr ? 'Dépenses' : 'Expenses'} : ${formatCurrency(s.expenses)}`,
+      ...(showCosts && (s.losses || 0) > 0 ? [`${fr ? 'Pertes (invendus, périmés…)' : 'Losses (unsold, expired…)'} : ${formatCurrency(s.losses || 0)}`] : []),
       ...(showCosts ? [`${fr ? 'Bénéfice net' : 'Net profit'} : ${formatCurrency(s.netProfit)}`] : []),
       ...(s.newDebts > 0 ? [`${fr ? 'Reste à payer sur ces ventes' : 'Still owed on these sales'} : ${formatCurrency(s.newDebts)}`] : []),
       ...(data.sellers.length ? [fr ? 'Par vendeur :' : 'By seller:'] : []),
@@ -379,8 +379,9 @@ function ProductReports() {
             <StatTile label={fr ? 'Ventes' : 'Sales'} icon={ShoppingCart} value={formatCurrency(s.sales)} delta={pct(s.sales, p.sales)} sub={`${s.orders} ${fr ? 'ventes' : 'sales'} · ${s.itemsSold} ${fr ? 'articles' : 'items'}`} />
             <StatTile label={fr ? 'Encaissé' : 'Received'} icon={Wallet} value={formatCurrency(s.received)} delta={pct(s.received, p.received)} sub={s.refunds > 0 ? `${fr ? 'dont remboursé' : 'refunded'} −${formatCurrency(s.refunds)}` : undefined} />
             {showCosts && <StatTile label={fr ? 'Bénéfice brut' : 'Gross profit'} icon={TrendingUp} value={formatCurrency(s.grossProfit)} delta={pct(s.grossProfit, p.grossProfit)} sub={fr ? 'ventes − prix d\'achat' : 'sales − cost'} />}
-            {showCosts && <StatTile label={fr ? 'Bénéfice net' : 'Net profit'} icon={PiggyBank} value={formatCurrency(s.netProfit)} tone={s.netProfit < 0 ? 'text-red-600' : undefined} delta={pct(s.netProfit, p.netProfit)} sub={fr ? 'brut − dépenses' : 'gross − expenses'} />}
+            {showCosts && <StatTile label={fr ? 'Bénéfice net' : 'Net profit'} icon={PiggyBank} value={formatCurrency(s.netProfit)} tone={s.netProfit < 0 ? 'text-red-600' : undefined} delta={pct(s.netProfit, p.netProfit)} sub={fr ? 'brut − dépenses − pertes' : 'gross − expenses − losses'} />}
             <StatTile label={fr ? 'Dépenses' : 'Expenses'} icon={Receipt} value={formatCurrency(s.expenses)} sub={fr ? 'hors achats de stock' : 'excl. stock purchases'} />
+            {showCosts && (s.losses || 0) > 0 && <StatTile label={fr ? 'Pertes' : 'Losses'} icon={PackageMinus} value={formatCurrency(s.losses || 0)} tone="text-red-600" sub={fr ? 'invendus, périmés, cassés' : 'unsold, expired, broken'} />}
             <StatTile label={fr ? 'Remises accordées' : 'Discounts given'} icon={Percent} value={formatCurrency(s.discounts)} tone={s.discounts > 0 ? 'text-red-600' : undefined} />
             <StatTile label={fr ? 'Retours' : 'Returns'} icon={Undo2} value={formatCurrency(s.returns)} sub={s.returnedItems ? `${s.returnedItems} ${fr ? 'articles rendus' : 'items returned'}` : undefined} />
             <StatTile label={fr ? 'Reste à payer' : 'Still owed'} icon={HandCoins} value={formatCurrency(s.newDebts)} tone={s.newDebts > 0 ? 'text-amber-700 dark:text-amber-400' : undefined} sub={s.newDebtsCount ? `${s.newDebtsCount} ${fr ? 'ventes à crédit' : 'credit sales'}` : undefined} />

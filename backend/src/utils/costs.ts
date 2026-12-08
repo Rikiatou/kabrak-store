@@ -26,7 +26,7 @@ export function hideOrderCosts<T extends object | null>(order: T): T {
   } as T;
 }
 
-const PROFIT_KEYS = ['cost', 'grossProfit', 'netProfit'] as const;
+const PROFIT_KEYS = ['cost', 'grossProfit', 'netProfit', 'losses'] as const;
 export function hideSummaryProfit<T extends object | null | undefined>(summary: T): T {
   if (!summary) return summary;
   const s = { ...(summary as Record<string, unknown>) };

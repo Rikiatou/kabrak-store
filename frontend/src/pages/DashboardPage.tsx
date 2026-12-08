@@ -148,6 +148,16 @@ const categoryDashboards: Record<string, {
     ],
     primaryAction: { label: { fr: 'Caisse rapide (POS)', en: 'Fast POS' }, icon: ShoppingCart, href: '/pos', gradient: 'from-emerald-500 to-emerald-600' },
   },
+  // Boulangerie-pâtisserie: comptoir + commandes de gâteaux
+  BAKERY: {
+    statCards: [
+      { key: 'todayOrders', label: { fr: 'Ventes du jour', en: 'Today Sales' }, icon: ShoppingCart, gradient: 'from-blue-500 to-blue-600' },
+      { key: 'todayRevenue', label: { fr: 'Encaissé du jour', en: 'Received today' }, icon: DollarSign, gradient: 'from-amber-500 to-amber-600', isCurrency: true },
+      { key: 'totalProducts', label: { fr: 'Stock faible', en: 'Low Stock' }, icon: Package, gradient: 'from-red-500 to-red-600' },
+      { key: 'totalClients', label: { fr: 'Clients', en: 'Clients' }, icon: Users, gradient: 'from-violet-500 to-violet-600' },
+    ],
+    primaryAction: { label: { fr: 'Caisse (POS)', en: 'POS' }, icon: ShoppingCart, href: '/pos', gradient: 'from-emerald-500 to-emerald-600' },
+  },
   // Grossistes
   WHOLESALE: {
     statCards: [

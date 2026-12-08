@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useAuthStore } from '@/stores/authStore';
 import { formatCurrency } from '@/lib/utils';
-import { Plus, Search, Package, Pencil, Trash2, X, ScanLine, Download, ChevronLeft, ChevronRight, PackagePlus } from 'lucide-react';
+import { Plus, Search, Package, Pencil, Trash2, X, ScanLine, Download, ChevronLeft, ChevronRight, PackagePlus, PackageMinus } from 'lucide-react';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { ImageUpload } from '@/components/ImageUpload';
 import api, { getApiErrorMessage } from '@/lib/api';
@@ -62,6 +62,7 @@ const ADAPTIVE_FIELDS: Record<string, { label: string; labelEn: string; fields: 
   MINI_MARKET: { label: 'Mini Market', labelEn: 'Mini Market', fields: ['brand', 'weight'] },
   WHOLESALE: { label: 'Grossiste', labelEn: 'Wholesale', fields: ['brand', 'minQuantity'] },
   MIXED_SHOP: { label: 'Boutique Mixte', labelEn: 'Mixed Shop', fields: ['type'] },
+  BAKERY: { label: 'Boulangerie', labelEn: 'Bakery', fields: ['weight'] },
   CAKES: { label: 'Gâteaux', labelEn: 'Cakes', fields: ['flavors', 'sizes'] },
   FOOD_BUSINESS: { label: 'Food Business', labelEn: 'Food Business', fields: ['portions', 'deliveryZone'] },
   OTHER: { label: 'Autre', labelEn: 'Other', fields: [] },
@@ -109,6 +110,9 @@ const defaultForm = {
 export function ProductsPage() {
   const { t, language } = useTranslation();
   const tenant = useAuthStore((s) => s.tenant);
+  const role = useAuthStore((s) => s.user?.role);
+  const canRecordLosses = role === 'OWNER' || role === 'MANAGER';
+  const [showLosses, setShowLosses] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -439,6 +443,11 @@ export function ProductsPage() {
           {canScan && (
             <Button variant="outline" size="sm" onClick={() => { setScanForForm(false); setShowScanner(true); }}>
               <ScanLine className="w-4 h-4 mr-1" /> <span className="hidden sm:inline">Scanner</span>
+            </Button>
+          )}
+          {canRecordLosses && (
+            <Button variant="outline" size="sm" onClick={() => setShowLosses(true)}>
+              <PackageMinus className="w-4 h-4 mr-1" /> {fr ? 'Invendus / pertes' : 'Unsold / losses'}
             </Button>
           )}
           <Button size="sm" onClick={() => { setForm(defaultForm); setFormImages([]); setEditingId(null); setShowForm(true); }}>
@@ -872,12 +881,120 @@ export function ProductsPage() {
           </div>
         </div>
       )}
+      {showLosses && <LossesModal fr={fr} onClose={() => setShowLosses(false)} onSaved={fetchProducts} />}
       <ConfirmDialog
         open={!!deleteTarget}
         message={language === 'fr' ? 'Supprimer ce produit ?' : 'Delete this product?'}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
+    </div>
+  );
+}
+
+const LOSS_REASONS = [
+  { value: 'UNSOLD', fr: 'Invendus du jour', en: 'Unsold today' },
+  { value: 'EXPIRED', fr: 'Périmés', en: 'Expired' },
+  { value: 'DAMAGED', fr: 'Abîmés / cassés', en: 'Damaged / broken' },
+  { value: 'OTHER', fr: 'Autre perte', en: 'Other loss' },
+];
+
+/** Removes unsold or spoiled items from stock; their cost is counted as a loss in the reports. */
+function LossesModal({ fr, onClose, onSaved }: { fr: boolean; onClose: () => void; onSaved: () => void }) {
+  const [search, setSearch] = useState('');
+  const debounced = useDebounce(search, 300);
+  const [list, setList] = useState<Product[]>([]);
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [reason, setReason] = useState('UNSOLD');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api.get('/products', { params: { search: debounced, limit: 30 } })
+      .then(({ data }) => { if (alive) setList((data.data as Product[]).filter((p) => !(p as { isService?: boolean }).isService)); })
+      .catch((err) => toast.error(getApiErrorMessage(err)));
+    return () => { alive = false; };
+  }, [debounced]);
+
+  const rows = list.flatMap((p) => {
+    const vs = variantsOf(p);
+    return vs.length
+      ? vs.map((v) => ({ key: `${p.id}::${v.name}`, productId: p.id, variant: v.name, label: `${p.name} · ${v.name}`, stock: Number(v.stock) || 0 }))
+      : [{ key: `${p.id}::`, productId: p.id, variant: '', label: p.name, stock: p.totalStock }];
+  });
+  const chosen = Object.entries(qty).filter(([, q]) => Number(q) > 0);
+
+  const setLine = (key: string, label: string, value: string) => {
+    setQty((q) => ({ ...q, [key]: value }));
+    setNames((n) => ({ ...n, [key]: label }));
+  };
+
+  const submit = async () => {
+    if (saving || chosen.length === 0) return;
+    setSaving(true);
+    try {
+      const items = chosen.map(([key, q]) => {
+        const [productId, variant] = key.split('::');
+        return { productId, variant: variant || undefined, quantity: Number(q) };
+      });
+      const { data } = await api.post('/products/losses', { items, reason, note: note.trim() || undefined });
+      const amount = data.data?.amount;
+      toast.success(fr
+        ? `Retiré du stock${typeof amount === 'number' ? ` · perte ${formatCurrency(amount)}` : ''}`
+        : `Removed from stock${typeof amount === 'number' ? ` · loss ${formatCurrency(amount)}` : ''}`);
+      onSaved();
+      onClose();
+    } catch (err) { toast.error(getApiErrorMessage(err)); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+      <div className="bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="p-4 space-y-3 border-b dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-gray-900 dark:text-white">{fr ? 'Invendus et pertes' : 'Unsold and losses'}</h3>
+            <Button variant="ghost" size="icon" onClick={onClose}><X className="w-4 h-4" /></Button>
+          </div>
+          <p className="text-xs text-gray-500">{fr
+            ? 'Le soir, indiquez ce qui ne sera pas revendu. C\'est retiré du stock et compté comme perte dans le bénéfice.'
+            : 'In the evening, enter what will not be sold again. It is removed from stock and counted as a loss in the profit.'}</p>
+          <select className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm" value={reason} onChange={(e) => setReason(e.target.value)}>
+            {LOSS_REASONS.map((r) => <option key={r.value} value={r.value}>{fr ? r.fr : r.en}</option>)}
+          </select>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input className="pl-9" placeholder={fr ? 'Chercher un produit' : 'Search a product'} value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto p-4 space-y-2">
+          {rows.length === 0 && <p className="text-sm text-gray-500 text-center py-6">{fr ? 'Aucun produit' : 'No product'}</p>}
+          {rows.map((r) => (
+            <div key={r.key} className="flex items-center gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{r.label}</p>
+                <p className="text-xs text-gray-500">{fr ? 'En stock' : 'In stock'} : {r.stock}</p>
+              </div>
+              <Input
+                type="number" min={0} max={r.stock} inputMode="numeric" className="w-20 text-center"
+                placeholder="0" value={qty[r.key] === undefined ? '' : qty[r.key]}
+                onChange={(e) => setLine(r.key, r.label, e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="p-4 space-y-2 border-t dark:border-gray-700">
+          {chosen.length > 0 && (
+            <p className="text-xs text-gray-600 dark:text-gray-300">{chosen.map(([k, q]) => `${names[k]} × ${q}`).join(', ')}</p>
+          )}
+          <Input placeholder={fr ? 'Note (optionnel)' : 'Note (optional)'} value={note} onChange={(e) => setNote(e.target.value)} />
+          <Button className="w-full" variant="destructive" disabled={saving || chosen.length === 0} onClick={submit}>
+            {fr ? `Retirer du stock (${chosen.length})` : `Remove from stock (${chosen.length})`}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
