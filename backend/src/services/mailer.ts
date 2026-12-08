@@ -13,8 +13,8 @@ function createTransporter() {
   });
 }
 
-export async function sendPasswordResetEmail(to: string, resetUrl: string, language = 'fr'): Promise<void> {
-  const transporter = createTransporter();
+/** Sends the reset email through Resend (HTTPS) or SMTP. Returns false when no email service is configured or sending failed. */
+export async function sendPasswordResetEmail(to: string, resetUrl: string, language = 'fr'): Promise<boolean> {
 
   const subject = language === 'fr' ? 'Réinitialisation de votre mot de passe KABRAK' : 'Reset your KABRAK password';
 
@@ -56,15 +56,28 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string, langu
       </div>
     `;
 
-  if (!transporter) {
-    console.log(`[KABRAK] Password reset link for ${to}: ${resetUrl}`);
-    return;
+  try {
+    if (config.resendApiKey) {
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${config.resendApiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: config.smtp.from, to: [to], subject, html }),
+      });
+      if (!r.ok) {
+        console.error('[mailer] Resend error', r.status, await r.text());
+        return false;
+      }
+      return true;
+    }
+    const transporter = createTransporter();
+    if (!transporter) {
+      console.warn('[mailer] No email service configured (RESEND_API_KEY or SMTP_*): reset email not sent');
+      return false;
+    }
+    await transporter.sendMail({ from: config.smtp.from, to, subject, html });
+    return true;
+  } catch (err) {
+    console.error('[mailer] Reset email failed:', err instanceof Error ? err.message : err);
+    return false;
   }
-
-  await transporter.sendMail({
-    from: config.smtp.from,
-    to,
-    subject,
-    html,
-  });
 }

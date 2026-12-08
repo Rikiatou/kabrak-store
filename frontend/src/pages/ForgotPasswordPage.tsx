@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '@/lib/api';
-import { ArrowLeft, Mail, Phone, CheckCircle, Copy, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, CheckCircle, MessageCircle } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 
 export function ForgotPasswordPage() {
@@ -12,9 +12,7 @@ export function ForgotPasswordPage() {
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const [resetUrl, setResetUrl] = useState('');
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,10 +20,7 @@ export function ForgotPasswordPage() {
     setLoading(true);
     try {
       const payload = method === 'email' ? { email } : { phone };
-      const { data } = await api.post('/auth/forgot-password', payload);
-      if (data.resetUrl) {
-        setResetUrl(data.resetUrl);
-      }
+      await api.post('/auth/forgot-password', payload);
       setSent(true);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
@@ -35,13 +30,10 @@ export function ForgotPasswordPage() {
     }
   };
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(resetUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const whatsappLink = `https://wa.me/?text=${encodeURIComponent(`Lien de réinitialisation KABRAK : ${resetUrl}`)}`;
+  const account = method === 'email' ? email : phone;
+  const supportLink = `https://wa.me/237653561862?text=${encodeURIComponent(fr
+    ? `Bonjour, j'ai oublié mon mot de passe KABRAK Store. Mon compte : ${account}`
+    : `Hello, I forgot my KABRAK Store password. My account: ${account}`)}`;
 
   return (
     <div
@@ -66,44 +58,25 @@ export function ForgotPasswordPage() {
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
                 <CheckCircle className="w-8 h-8 text-green-600" />
               </div>
-              <h2 className="text-xl font-bold text-gray-900">
-                {method === 'email' ? (fr ? 'Email envoyé !' : 'Email sent!') : (fr ? 'Lien généré !' : 'Link generated!')}
-              </h2>
+              <h2 className="text-xl font-bold text-gray-900">{fr ? 'Email envoyé !' : 'Email sent!'}</h2>
               <p className="text-sm text-gray-500 leading-relaxed">
-                {method === 'email'
-                  ? (fr
-                    ? `Si un compte existe pour ${email}, vous recevrez un lien de réinitialisation sous peu. Vérifiez aussi vos spams.`
-                    : `If an account exists for ${email}, you'll receive a reset link shortly. Check your spam folder too.`)
-                  : (fr
-                    ? 'Utilisez ce lien pour réinitialiser votre mot de passe. Il expire dans 1 heure.'
-                    : 'Use this link to reset your password. It expires in 1 hour.')
-                }
+                {fr
+                  ? `Si un compte existe pour ${account}, un lien de réinitialisation est envoyé à son adresse email. Il expire dans 1 heure. Vérifiez aussi vos spams.`
+                  : `If an account exists for ${account}, a reset link is sent to its email address. It expires in 1 hour. Check your spam folder too.`}
               </p>
-              {method === 'phone' && (
-                <div className="space-y-3 mt-4">
-                  <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 break-all text-xs text-gray-600">
-                    {resetUrl}
-                  </div>
-                  <div className="flex gap-2 justify-center">
-                    <button
-                      onClick={copyToClipboard}
-                      className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors"
-                    >
-                      <Copy className="w-4 h-4" />
-                      {copied ? (fr ? 'Copié !' : 'Copied!') : (fr ? 'Copier' : 'Copy')}
-                    </button>
-                    <a
-                      href={whatsappLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-medium transition-colors"
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      WhatsApp
-                    </a>
-                  </div>
-                </div>
-              )}
+              <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 text-xs text-gray-600 text-left space-y-2">
+                <p>{fr ? 'Employé ? Le propriétaire peut changer votre mot de passe dans Employés.' : 'Employee? The owner can change your password in Employees.'}</p>
+                <p>{fr ? 'Pas reçu après 5 minutes ? Écrivez-nous :' : 'Nothing after 5 minutes? Message us:'}</p>
+                <a
+                  href={supportLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-medium transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  {fr ? 'Support WhatsApp' : 'WhatsApp support'}
+                </a>
+              </div>
               <Link
                 to="/login"
                 className="inline-block mt-4 text-blue-600 font-medium hover:underline text-sm"
@@ -119,8 +92,8 @@ export function ForgotPasswordPage() {
                 </h2>
                 <p className="text-sm text-gray-500 mt-1">
                   {fr
-                    ? 'Choisissez comment recevoir votre lien de réinitialisation.'
-                    : 'Choose how to receive your reset link.'}
+                    ? 'Entrez l\'email ou le téléphone du compte : le lien est envoyé à l\'adresse email du compte.'
+                    : 'Enter the account email or phone: the link is sent to the account email address.'}
                 </p>
               </div>
 
@@ -195,9 +168,7 @@ export function ForgotPasswordPage() {
                 >
                   {loading
                     ? (fr ? 'Traitement...' : 'Processing...')
-                    : (method === 'email'
-                      ? (fr ? 'Envoyer le lien' : 'Send reset link')
-                      : (fr ? 'Générer le lien' : 'Generate link'))}
+                    : (fr ? 'Envoyer le lien' : 'Send reset link')}
                 </button>
               </form>
 
