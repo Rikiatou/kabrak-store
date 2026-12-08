@@ -25,6 +25,7 @@ import {
   getAuditLogs,
 } from './admin.controller';
 import { auditAdminAction } from './adminAudit';
+import { adminListReviews, adminSetReviewStatus } from '../testimonials/testimonials.controller';
 
 const router = Router();
 
@@ -94,5 +95,9 @@ router.get('/errors', getErrorLogs);
 router.post('/errors/resolve-all', resolveAllErrorLogs);
 router.post('/errors/:id/resolve', resolveErrorLog);
 router.get('/audit', getAuditLogs);
+
+// Customer reviews shown on the marketing site after approval
+router.get('/testimonials', adminListReviews);
+router.post('/testimonials/:id/status', adminSetReviewStatus);
 
 export default router;

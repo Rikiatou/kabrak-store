@@ -5,6 +5,7 @@ import {
   WifiOff, Ruler, HandCoins, ClipboardCheck, Receipt, TrendingUp, X, Store, Users,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
+import { TestimonialsSection } from '@/components/ReviewCard';
 
 const WHATSAPP = 'https://wa.me/237653561862';
 
@@ -239,6 +240,8 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      <TestimonialsSection fr={fr} />
 
       <section className="py-16 px-5 bg-gray-50">
         <div className="max-w-3xl mx-auto">
