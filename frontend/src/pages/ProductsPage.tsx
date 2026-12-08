@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useAuthStore } from '@/stores/authStore';
 import { formatCurrency } from '@/lib/utils';
-import { Plus, Search, Package, Pencil, Trash2, X, ScanLine, Download, ChevronLeft, ChevronRight, PackagePlus, PackageMinus } from 'lucide-react';
+import { Plus, Search, Package, Pencil, Trash2, X, ScanLine, Download, ChevronLeft, ChevronRight, PackagePlus, PackageMinus, Factory } from 'lucide-react';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { ImageUpload } from '@/components/ImageUpload';
 import api, { getApiErrorMessage } from '@/lib/api';
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/useDebounce';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ProductionModal } from '@/components/ProductionModal';
 import { type Variant, hasMainRange, isLowStock, mainPrice, stockText, variantsOf } from '@/lib/variants';
 
 interface Product {
@@ -35,6 +36,7 @@ interface Product {
   packPrice?: number | null;
   packName?: string | null;
   priceTiers?: Array<{ minQty: number; price: number }> | null;
+  isIngredient?: boolean;
 }
 
 // Prices/stock in a row are for what is normally sold (the pack when "also sold by unit" is on); `extra` = loose units.
@@ -105,6 +107,7 @@ const defaultForm = {
   unitPrice: '' as string | number,
   extraUnits: '' as string | number,
   priceTiers: [] as Array<{ minQty: string; price: string }>,
+  isIngredient: false,
 };
 
 export function ProductsPage() {
@@ -113,6 +116,7 @@ export function ProductsPage() {
   const role = useAuthStore((s) => s.user?.role);
   const canRecordLosses = role === 'OWNER' || role === 'MANAGER';
   const [showLosses, setShowLosses] = useState(false);
+  const [showProduction, setShowProduction] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -209,7 +213,7 @@ export function ProductsPage() {
 
   const fetchProducts = useCallback(async () => {
     try {
-      const { data } = await api.get('/products', { params: { search: debouncedSearch, limit: PAGE_SIZE, page } });
+      const { data } = await api.get('/products', { params: { search: debouncedSearch, limit: PAGE_SIZE, page, ingredients: 'include' } });
       setProducts(data.data);
       const totalCount = data.pagination?.total || data.data.length;
       setTotal(totalCount);
@@ -283,6 +287,7 @@ export function ProductsPage() {
         sellingPrice: variants.length ? Math.min(...variants.map((v) => v.sellingPrice)) : unitSale ? Number(form.unitPrice) || 0 : mainPriceIn,
         totalStock: variants.length ? variantStock : toUnits(form.totalStock, form.extraUnits),
         lowStockAlert: (form.lowStockAlert === '' ? 5 : Number(form.lowStockAlert)) * packN,
+        isIngredient: form.isIngredient,
       };
       if (editingId) {
         await api.put(`/products/${editingId}`, payload);
@@ -310,6 +315,7 @@ export function ProductsPage() {
     const loose = (units: number) => (n > 1 && units - packs(units) * n ? String(units - packs(units) * n) : '');
     setForm({
       name: product.name,
+      isIngredient: !!product.isIngredient,
       businessType: product.businessType,
       costPrice: r2(product.costPrice * n),
       sellingPrice: n > 1 ? product.packPrice ?? product.sellingPrice * n : product.sellingPrice,
@@ -443,6 +449,11 @@ export function ProductsPage() {
           {canScan && (
             <Button variant="outline" size="sm" onClick={() => { setScanForForm(false); setShowScanner(true); }}>
               <ScanLine className="w-4 h-4 mr-1" /> <span className="hidden sm:inline">Scanner</span>
+            </Button>
+          )}
+          {canRecordLosses && (
+            <Button variant="outline" size="sm" onClick={() => setShowProduction(true)}>
+              <Factory className="w-4 h-4 mr-1" /> {fr ? 'Production' : 'Production'}
             </Button>
           )}
           {canRecordLosses && (
@@ -663,6 +674,14 @@ export function ProductsPage() {
                   })}
                 </div>
 
+                <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm cursor-pointer">
+                  <input type="checkbox" className="w-4 h-4 mt-0.5 accent-blue-600" checked={form.isIngredient} onChange={(e) => setForm({ ...form, isIngredient: e.target.checked })} />
+                  <span>
+                    <span className="font-medium">{fr ? 'Ingrédient / matière première' : 'Ingredient / raw material'}</span>
+                    <span className="block text-xs text-muted-foreground">{fr ? 'Farine, sucre, beurre… : acheté et utilisé dans les recettes, jamais vendu en caisse.' : 'Flour, sugar, butter…: bought and used in recipes, never sold at the till.'}</span>
+                  </span>
+                </label>
+
                 {/* Normally sold by pack; optionally also by single unit */}
                 <div className="rounded-lg border border-border p-3 space-y-2">
                   <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
@@ -774,8 +793,9 @@ export function ProductsPage() {
                       {stockText(product, product.totalStock, fr)}
                     </Badge>
                   </div>
-                  {(variantsOf(product).length > 0 || product.packSize || isLowStock(product)) && (
+                  {(variantsOf(product).length > 0 || product.packSize || isLowStock(product) || product.isIngredient) && (
                     <div className="flex flex-wrap gap-1 mb-2">
+                      {product.isIngredient && <Badge variant="outline" className="text-[10px]">{fr ? 'Ingrédient' : 'Ingredient'}</Badge>}
                       {variantsOf(product).length > 0 && <Badge variant="outline" className="text-[10px]">{variantsOf(product).length} {fr ? 'variantes' : 'variants'}</Badge>}
                       {product.packSize ? <Badge variant="outline" className="text-[10px]">{product.packName || (fr ? 'Paquet' : 'Pack')} ×{product.packSize}</Badge> : null}
                       {isLowStock(product) && !ORDER_BASED_TYPES.has(product.businessType) && (
@@ -881,6 +901,7 @@ export function ProductsPage() {
           </div>
         </div>
       )}
+      {showProduction && <ProductionModal fr={fr} onClose={() => setShowProduction(false)} onSaved={fetchProducts} />}
       {showLosses && <LossesModal fr={fr} onClose={() => setShowLosses(false)} onSaved={fetchProducts} />}
       <ConfirmDialog
         open={!!deleteTarget}
@@ -912,7 +933,7 @@ function LossesModal({ fr, onClose, onSaved }: { fr: boolean; onClose: () => voi
 
   useEffect(() => {
     let alive = true;
-    api.get('/products', { params: { search: debounced, limit: 30 } })
+    api.get('/products', { params: { search: debounced, limit: 30, ingredients: 'include' } })
       .then(({ data }) => { if (alive) setList((data.data as Product[]).filter((p) => !(p as { isService?: boolean }).isService)); })
       .catch((err) => toast.error(getApiErrorMessage(err)));
     return () => { alive = false; };

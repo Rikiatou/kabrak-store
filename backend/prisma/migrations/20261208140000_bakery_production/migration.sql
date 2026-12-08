@@ -1,0 +1,3 @@
+ALTER TABLE "products" ADD COLUMN "isIngredient" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "products" ADD COLUMN "recipe" JSONB;
+ALTER TABLE "clients" ADD COLUMN "isReseller" BOOLEAN NOT NULL DEFAULT false;

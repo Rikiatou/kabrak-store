@@ -22,6 +22,7 @@ export interface NavItem {
   hideWhenOrderBased?: boolean;  // hide for order-based businesses (e.g. POS)
   showWhenOrderBased?: boolean;  // bypass plan gate for order-based businesses (e.g. Deliveries)
   roles?: string[];              // only these roles, whatever modules they were given
+  categories?: string[];         // only for shops with one of these business categories
 }
 
 export const navItems: NavItem[] = [
@@ -33,6 +34,7 @@ export const navItems: NavItem[] = [
   { key: 'pos', icon: Monitor, path: '/pos', modes: ['PRODUCT'], hideWhenOrderBased: true },
   { key: 'closing', icon: ClipboardCheck, path: '/closing', modes: ['PRODUCT'] },
   { key: 'agenda', icon: CalendarDays, path: '/agenda', modes: ['PRODUCT'] },
+  { key: 'resellers', icon: Truck, path: '/resellers', modes: ['PRODUCT'], roles: ['OWNER', 'MANAGER'], categories: ['BAKERY', 'CAKES', 'FOOD_BUSINESS', 'MINI_MARKET', 'WHOLESALE'] },
   // SHOP+ features — Deliveries also surfaced for order-based businesses
   { key: 'categories', icon: Tags, path: '/categories', modes: ['PRODUCT'], plans: ['SHOP', 'BUSINESS'] },
   { key: 'delivery', icon: Truck, path: '/deliveries', modes: ['PRODUCT'], plans: ['SHOP', 'BUSINESS'], showWhenOrderBased: true },
@@ -66,6 +68,7 @@ export function navItemsFor(tenant: NavTenant): NavItem[] {
     tenant.businessCategories.every((cat) => ORDER_BASED_CATEGORIES.has(cat)));
   return navItems.filter((item) => {
     if (item.hideWhenOrderBased && isOrderBased) return false;
+    if (item.categories && !tenant?.businessCategories?.some((c) => item.categories!.includes(c))) return false;
     if (item.showWhenOrderBased && isOrderBased) {
       if (item.modes && !item.modes.includes(businessMode)) return false;
       return true;

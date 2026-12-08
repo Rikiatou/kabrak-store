@@ -15,6 +15,9 @@ export const getAll = async (req: Request, res: Response): Promise<void> => {
 
     const where: Record<string, unknown> = { tenantId: req.user!.tenantId };
     if (req.query.includeInactive !== 'true') where.isActive = true;
+    // Ingredients stay out of the till, orders and storefront unless asked for
+    if (req.query.ingredients === 'only') where.isIngredient = true;
+    else if (req.query.ingredients !== 'include') where.isIngredient = false;
     if (search) {
       const q = (search as string).trim();
       where.OR = [
@@ -140,7 +143,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
     const product = await prisma.product.create({
       data: {
         ...data,
-        variants: data.variants as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined, priceTiers: data.priceTiers as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined,
+        variants: data.variants as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined, priceTiers: data.priceTiers as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined, recipe: data.recipe as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined,
         tenantId: req.user!.tenantId,
       },
       include: { category: true },
@@ -178,7 +181,7 @@ export const update = async (req: Request, res: Response): Promise<void> => {
 
     const product = await prisma.product.update({
       where: { id },
-      data: { ...data, variants: data.variants as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined, priceTiers: data.priceTiers as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined },
+      data: { ...data, variants: data.variants as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined, priceTiers: data.priceTiers as Prisma.InputJsonValue | typeof Prisma.DbNull | undefined, recipe: data.recipe === null ? Prisma.DbNull : data.recipe as Prisma.InputJsonValue | undefined },
       include: { category: true },
     });
 
@@ -436,6 +439,181 @@ export const getLosses = async (req: Request, res: Response): Promise<void> => {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to load losses';
+    res.status(500).json({ success: false, message });
+  }
+};
+
+interface Recipe { yield: number; items: Array<{ productId: string; quantity: number }> }
+const readRecipe = (raw: unknown): Recipe | null => {
+  const r = raw as Recipe | null;
+  if (!r || typeof r !== 'object' || !(Number(r.yield) > 0) || !Array.isArray(r.items) || r.items.length === 0) return null;
+  return { yield: Number(r.yield), items: r.items.filter((i) => i && typeof i.productId === 'string' && Number(i.quantity) > 0) };
+};
+const round2 = (x: number) => Math.round(x * 100) / 100;
+
+/** Morning production: adds what was baked to stock and, for products with a recipe, uses up the ingredients. */
+export const recordProduction = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const tenantId = req.user!.tenantId;
+    const useRecipes = req.body.useRecipes !== false;
+    const raw: unknown[] = Array.isArray(req.body.items) ? req.body.items : [];
+    const items = raw
+      .map((x) => {
+        const r = (x || {}) as Record<string, unknown>;
+        return {
+          productId: typeof r.productId === 'string' ? r.productId : '',
+          variant: typeof r.variant === 'string' && r.variant.trim() ? r.variant.trim() : null,
+          quantity: Math.floor(Number(r.quantity)),
+        };
+      })
+      .filter((x) => x.productId && Number.isFinite(x.quantity) && x.quantity > 0 && x.quantity <= 1000000);
+    if (items.length === 0 || items.length > 200) {
+      res.status(400).json({ success: false, code: 'INVALID_QUANTITY', message: 'Indiquez au moins une quantité produite' });
+      return;
+    }
+    const ids = [...new Set(items.map((x) => x.productId))];
+    const found = await prisma.product.count({ where: { id: { in: ids }, tenantId, isService: false } });
+    if (found !== ids.length) {
+      res.status(404).json({ success: false, message: 'Produit introuvable' });
+      return;
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const lines: Array<{ name: string; quantity: number; unitCost: number | null }> = [];
+      const used = new Map<string, { name: string; used: number; left: number }>();
+      for (const it of items) {
+        const product = await tx.product.findFirstOrThrow({ where: { id: it.productId, tenantId }, select: { ...STOCK_SELECT, recipe: true } });
+        await moveStock(tx, product, it.variant, it.quantity, true);
+        const recipe = useRecipes ? readRecipe(product.recipe) : null;
+        let unitCost: number | null = null;
+        if (recipe) {
+          let batchCost = 0;
+          for (const ing of recipe.items) {
+            const ingredient = await tx.product.findFirst({ where: { id: ing.productId, tenantId }, select: STOCK_SELECT });
+            if (!ingredient) continue;
+            batchCost += (ingredient.costPrice || 0) * ing.quantity;
+            const units = Math.round((ing.quantity * it.quantity) / recipe.yield);
+            if (units > 0) await moveStock(tx, ingredient, null, -units, false);
+            const left = await tx.product.findUnique({ where: { id: ingredient.id }, select: { totalStock: true } });
+            const u = used.get(ingredient.id) ?? { name: ingredient.name, used: 0, left: 0 };
+            u.used += units;
+            u.left = left?.totalStock ?? 0;
+            used.set(ingredient.id, u);
+          }
+          unitCost = round2(batchCost / recipe.yield);
+          // Cost price follows the recipe so profit uses the real cost of what was baked
+          if (unitCost > 0 && readVariants(product.variants).length === 0) {
+            await tx.product.update({ where: { id: product.id }, data: { costPrice: unitCost } });
+          }
+        }
+        lines.push({ name: it.variant ? `${product.name} · ${it.variant}` : product.name, quantity: it.quantity, unitCost });
+      }
+      return { lines, ingredients: [...used.values()] };
+    });
+
+    await notifyLowStock(tenantId, [...new Set(items.map((i) => i.productId))]).catch((e) => console.error('low stock alert', e));
+    logActivity(
+      req,
+      'PRODUCTION',
+      `Production : ${result.lines.map((l) => `${l.name} × ${l.quantity}`).join(', ')}`,
+      { type: 'production' },
+      { lines: result.lines, ingredients: result.ingredients },
+    );
+    const showCosts = canSeeCosts(req.user!.role);
+    res.json({
+      success: true,
+      data: {
+        lines: result.lines.map((l) => (showCosts ? l : { ...l, unitCost: undefined })),
+        ingredients: result.ingredients,
+        shortages: result.ingredients.filter((i) => i.left < 0).map((i) => i.name),
+      },
+    });
+  } catch (error) {
+    if (error instanceof StockError) {
+      res.status(400).json({ success: false, code: 'STOCK', message: error.message });
+      return;
+    }
+    const message = error instanceof Error ? error.message : 'Failed to record production';
+    res.status(500).json({ success: false, message });
+  }
+};
+
+const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+
+/** How much to bake tomorrow: average sold on the same weekday (or on recent open days), minus what is still in stock. */
+export const getProductionPlan = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const tenantId = req.user!.tenantId;
+    const since = new Date();
+    since.setHours(0, 0, 0, 0);
+    since.setDate(since.getDate() - 28);
+    const [products, items, losses] = await Promise.all([
+      prisma.product.findMany({
+        where: { tenantId, isActive: true, isService: false, isIngredient: false },
+        select: { id: true, name: true, totalStock: true, variants: true },
+        orderBy: { name: 'asc' },
+        take: 300,
+      }),
+      prisma.orderItem.findMany({
+        where: { order: { tenantId, status: { not: 'CANCELLED' }, createdAt: { gte: since } } },
+        select: { productId: true, variant: true, quantity: true, packSize: true, order: { select: { createdAt: true } } },
+      }),
+      prisma.stockLoss.findMany({ where: { tenantId, createdAt: { gte: since } }, select: { productId: true, variant: true, quantity: true, createdAt: true } }),
+    ]);
+
+    const key = (productId: string | null, variant: string | null) => `${productId}::${(variant || '').toLowerCase()}`;
+    const openDays = new Set<string>();
+    const sold = new Map<string, Map<string, number>>();
+    for (const it of items) {
+      const day = dayKey(it.order.createdAt);
+      openDays.add(day);
+      const k = key(it.productId, it.variant);
+      const m = sold.get(k) ?? new Map<string, number>();
+      m.set(day, (m.get(day) ?? 0) + it.quantity * (it.packSize || 1));
+      sold.set(k, m);
+    }
+    const lost = new Map<string, Map<string, number>>();
+    for (const l of losses) {
+      const day = dayKey(l.createdAt);
+      const k = key(l.productId, l.variant);
+      const m = lost.get(k) ?? new Map<string, number>();
+      m.set(day, (m.get(day) ?? 0) + l.quantity);
+      lost.set(k, m);
+    }
+
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const sameWeekday = [...openDays].filter((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === tomorrow.getDay());
+    const recent = [...openDays].sort().slice(-14);
+    const basis: 'weekday' | 'recent' = sameWeekday.length >= 2 ? 'weekday' : 'recent';
+    const days = basis === 'weekday' ? sameWeekday : recent;
+    const avg = (m: Map<string, number> | undefined) => (m && days.length ? days.reduce((s, d) => s + (m.get(d) ?? 0), 0) / days.length : 0);
+
+    const rows = products.flatMap((p) => {
+      const variants = readVariants(p.variants);
+      const entries = variants.length
+        ? variants.map((v) => ({ variant: v.name as string | null, stock: Number(v.stock) || 0 }))
+        : [{ variant: null as string | null, stock: p.totalStock }];
+      return entries.map(({ variant, stock }) => {
+        const k = key(p.id, variant);
+        const avgSold = avg(sold.get(k));
+        const avgUnsold = avg(lost.get(k));
+        const target = Math.ceil(avgSold);
+        return {
+          productId: p.id,
+          variant,
+          name: variant ? `${p.name} · ${variant}` : p.name,
+          stock,
+          avgSold: Math.round(avgSold * 10) / 10,
+          avgUnsold: Math.round(avgUnsold * 10) / 10,
+          suggested: Math.max(0, target - Math.max(0, stock)),
+        };
+      });
+    });
+    rows.sort((a, b) => b.avgSold - a.avgSold || a.name.localeCompare(b.name));
+    res.json({ success: true, data: { basis, days: days.length, rows } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to compute production plan';
     res.status(500).json({ success: false, message });
   }
 };
