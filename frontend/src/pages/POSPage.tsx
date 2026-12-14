@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useAuthStore } from '@/stores/authStore';
 import { formatCurrency } from '@/lib/utils';
-import { Search, Plus, Minus, Trash2, ShoppingCart, ScanLine, User, CreditCard, Banknote, Smartphone, X, Lock, UserPlus } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, ScanLine, User, CreditCard, Banknote, Smartphone, X, Lock, UserPlus, PauseCircle, PlayCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { InvoiceModal } from '@/components/InvoiceModal';
@@ -45,6 +45,20 @@ interface Client {
   name: string;
   phone?: string;
 }
+
+interface HeldSale {
+  id: string;
+  at: string;
+  cart: CartItem[];
+  client: Client | null;
+  discount: number | '';
+  notes: string;
+}
+
+const heldKey = (tenantId?: string) => `kabrak_pos_held_${tenantId || 'none'}`;
+const readHeld = (tenantId?: string): HeldSale[] => {
+  try { return JSON.parse(localStorage.getItem(heldKey(tenantId)) || '[]'); } catch { return []; }
+};
 
 function applyLocalSale(list: Product[], sold: CartItem[]): Product[] {
   return list.map((p) => {
@@ -99,6 +113,14 @@ export function POSPage() {
   const [completedInvoice, setCompletedInvoice] = useState<unknown>(null);
   const [variantPicker, setVariantPicker] = useState<{ product: Product; pack: boolean } | null>(null);
   const fr = language === 'fr';
+  const tenantId = useAuthStore((s) => s.tenant?.id);
+  const [heldState, setHeldState] = useState(() => ({ tenantId, list: readHeld(tenantId) }));
+  const held = heldState.tenantId === tenantId ? heldState.list : readHeld(tenantId);
+  const [showHeld, setShowHeld] = useState(false);
+  const saveHeld = (list: HeldSale[]) => {
+    setHeldState({ tenantId, list });
+    localStorage.setItem(heldKey(tenantId), JSON.stringify(list));
+  };
 
   useEffect(() => {
     api.get('/cash-sessions/current').then((r) => setDrawerClosed(!r.data.data)).catch(() => {});
@@ -313,6 +335,32 @@ export function POSPage() {
     setPaymentMethod('CASH');
   };
 
+  const currentAsHeld = (): HeldSale => ({ id: newOfflineId(), at: new Date().toISOString(), cart, client: selectedClient, discount, notes });
+
+  const holdSale = () => {
+    if (!cart.length) return;
+    saveHeld([...held, currentAsHeld()]);
+    resetData();
+    toast.success(fr ? 'Vente mise en attente' : 'Sale put on hold');
+  };
+
+  const resumeSale = (h: HeldSale) => {
+    const rest = held.filter((x) => x.id !== h.id);
+    saveHeld(cart.length ? [...rest, currentAsHeld()] : rest);
+    resetData();
+    setCart(h.cart.map((it) => ({ ...it, product: products.find((p) => p.id === it.product.id) || it.product })));
+    setSelectedClient(h.client);
+    setDiscount(h.discount);
+    setNotes(h.notes);
+    setShowHeld(false);
+  };
+
+  const heldTotal = (h: HeldSale) => {
+    const qty = (id: string) => h.cart.filter((i) => i.product.id === id && isMainMode(i.product, i.pack)).reduce((n, i) => n + i.quantity, 0);
+    const sub = h.cart.reduce((s, it) => s + tieredPrice(it.product, it.variant, it.pack, qty(it.product.id)) * it.quantity, 0);
+    return Math.max(0, sub - (Number(h.discount) || 0));
+  };
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
@@ -470,7 +518,17 @@ export function POSPage() {
                 </span>
               ) : null}
             </h2>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end items-center gap-x-2 gap-y-1">
+              {cart.length > 0 ? (
+                <button onClick={holdSale} className="text-xs text-amber-600 hover:text-amber-700 font-medium flex items-center gap-1 whitespace-nowrap">
+                  <PauseCircle className="w-3.5 h-3.5" /> {fr ? 'En attente' : 'Hold'}
+                </button>
+              ) : null}
+              {held.length > 0 ? (
+                <button onClick={() => setShowHeld(true)} className="text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 whitespace-nowrap">
+                  <PlayCircle className="w-3.5 h-3.5" /> {fr ? `Attente (${held.length})` : `On hold (${held.length})`}
+                </button>
+              ) : null}
               {cart.length > 0 ? (
                 <button onClick={() => setCart([])} className="text-xs text-red-500 hover:text-red-600">
                   {language === 'fr' ? 'Vider' : 'Clear'}
@@ -662,6 +720,42 @@ export function POSPage() {
       {/* Scanner */}
       {showScanner ? (
         <BarcodeScanner onScan={handleBarcodeScan} onClose={() => setShowScanner(false)} />
+      ) : null}
+
+      {showHeld ? (
+        <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4" onClick={() => setShowHeld(false)}>
+          <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+              <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <PauseCircle className="w-5 h-5 text-amber-500" /> {fr ? 'Ventes en attente' : 'Sales on hold'}
+              </h3>
+              <button onClick={() => setShowHeld(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+            </div>
+            {cart.length > 0 ? (
+              <p className="px-4 pt-3 text-xs text-gray-500">{fr ? 'Le panier en cours sera mis en attente à son tour.' : 'The current cart will be put on hold in its place.'}</p>
+            ) : null}
+            <div className="p-4 space-y-2 overflow-y-auto">
+              {held.map((h) => (
+                <div key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                      {h.client?.name || (fr ? 'Client de passage' : 'Walk-in client')} · {formatCurrency(heldTotal(h))}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {new Date(h.at).toLocaleTimeString(fr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' })} · {h.cart.reduce((n, i) => n + i.quantity, 0)} {fr ? 'article(s)' : 'item(s)'} · {h.cart.map((i) => i.product.name).join(', ')}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <Button size="sm" onClick={() => resumeSale(h)}>{fr ? 'Reprendre' : 'Resume'}</Button>
+                    <button onClick={() => saveHeld(held.filter((x) => x.id !== h.id))} className="text-gray-400 hover:text-red-500" aria-label={fr ? 'Supprimer' : 'Delete'}>
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {/* Variant / pack picker */}
