@@ -171,6 +171,8 @@ export const getTenantDetail = async (req: Request, res: Response): Promise<void
         users: { select: { id: true, firstName: true, lastName: true, email: true, phone: true, role: true, isActive: true, createdAt: true } },
         billingPayments: { orderBy: { createdAt: 'desc' }, take: 50 },
         _count: { select: { products: true, orders: true, invoices: true, projects: true, expenses: true, cashSessions: true } },
+        parentTenant: { select: { id: true, name: true, subscription: true } },
+        branches: { select: { id: true, name: true, subscription: true }, orderBy: { createdAt: 'asc' } },
       },
     });
 
@@ -201,6 +203,11 @@ export const getTenantDetail = async (req: Request, res: Response): Promise<void
         billingPayments: tenant.billingPayments.map(withReference),
         effectiveStatus: effectiveStatus(tenant.subscription),
         subscriptionEnd: subscriptionEnd(tenant.subscription),
+        // The client's other boutiques: the main one and its extra boutiques
+        group: [tenant.parentTenant, ...tenant.branches].filter((b): b is NonNullable<typeof b> => !!b).map((b) => ({
+          id: b.id, name: b.name, isMain: b.id === tenant.parentTenantId, plan: b.subscription?.plan, priceMonthly: b.subscription?.priceMonthly,
+          effectiveStatus: effectiveStatus(b.subscription), subscriptionEnd: subscriptionEnd(b.subscription),
+        })),
         errorLogs,
         auditLogs,
         activity: {
