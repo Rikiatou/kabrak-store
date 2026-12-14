@@ -448,6 +448,7 @@ export function ProductsPage() {
   const businessTypes = tenant?.businessCategories || ['OTHER'];
   const plan = usePlan();
   const canScan = plan === 'SHOP' || plan === 'BUSINESS';
+  const canLabels = plan === 'BUSINESS';
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -462,7 +463,7 @@ export function ProductsPage() {
               <ScanLine className="w-4 h-4 mr-1" /> <span className="hidden sm:inline">Scanner</span>
             </Button>
           )}
-          {canScan && (
+          {canLabels && (
             <Button variant="outline" size="sm" onClick={() => setShowLabels(true)}>
               <Tag className="w-4 h-4 mr-1" /> {fr ? 'Étiquettes' : 'Labels'}
             </Button>
@@ -524,7 +525,7 @@ export function ProductsPage() {
                         <ScanLine className="w-4 h-4" />
                       </Button>
                     )}
-                    {canScan && canRecordLosses && !form.barcode.trim() && (
+                    {canLabels && canRecordLosses && !form.barcode.trim() && (
                       <Button type="button" variant="outline" onClick={generateCode} title={fr ? 'Générer un code-barres' : 'Generate a barcode'}>
                         <Wand2 className="w-4 h-4 mr-1" /> {fr ? 'Générer' : 'Generate'}
                       </Button>
