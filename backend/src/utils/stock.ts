@@ -1,4 +1,5 @@
 import { BusinessCategory, Prisma } from '@prisma/client';
+import { pushToTenant } from '../services/push';
 import { prisma } from '../config/prisma';
 
 export class StockError extends Error {}
@@ -198,6 +199,12 @@ export async function notifyLowStock(tenantId: string, productIds?: string[]) {
     }
     await prisma.notification.create({
       data: { type: 'STOCK_ALERT', title: 'Stock faible', message, tenantId, metadata: { productId: p.id, stock: p.totalStock } },
+    });
+    void pushToTenant(tenantId, {
+      title: { fr: '⚠️ Stock faible', en: '⚠️ Low stock' },
+      body: { fr: message, en: message.replace('seuil', 'alert at') },
+      url: '/products',
+      tag: `stock-${p.id}`,
     });
     created++;
   }

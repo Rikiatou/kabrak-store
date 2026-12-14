@@ -6,6 +6,7 @@ import { generateInvoiceNumber } from '../../utils/invoiceNumber';
 import { CreateOrderInput, FixDiscountInput, ReturnItemsInput } from './orders.schema';
 import { StockError, STOCK_SELECT, itemCost, moveStock, notifyLowStock, unitsPerItem } from '../../utils/stock';
 import { canSeeCosts, hideOrderCosts } from '../../utils/costs';
+import { pushToTenant, fcfa } from '../../services/push';
 import { logActivity } from '../../utils/activity';
 
 export function generateReference(): string {
@@ -281,6 +282,19 @@ export const create = async (req: Request, res: Response): Promise<void> => {
       },
     });
 
+    if (orderWithInvoice) {
+      const seller = orderWithInvoice.createdBy?.firstName || '';
+      const client = orderWithInvoice.client?.name;
+      void pushToTenant(req.user!.tenantId, {
+        title: { fr: `💰 Vente ${fcfa(orderWithInvoice.finalAmount)}`, en: `💰 Sale ${fcfa(orderWithInvoice.finalAmount)}` },
+        body: {
+          fr: [seller && `Par ${seller}`, client && `client ${client}`, orderWithInvoice.reference].filter(Boolean).join(' · '),
+          en: [seller && `By ${seller}`, client && `client ${client}`, orderWithInvoice.reference].filter(Boolean).join(' · '),
+        },
+        url: `/orders?order=${orderWithInvoice.id}`,
+        tag: `order-${orderWithInvoice.id}`,
+      }, req.user!.id);
+    }
     if (data.discount > 0 && orderWithInvoice) {
       logActivity(req, 'SALE_DISCOUNT', `Vente ${orderWithInvoice.reference} : remise ${data.discount} F sur ${totalAmount} F`, { type: 'order', id: orderWithInvoice.id }, { discount: data.discount, total: totalAmount });
     }

@@ -6,6 +6,7 @@ import { billingTenantId } from '../../utils/branches';
 import { frontendOrigin } from '../../utils/origin';
 import { generateInvoiceNumber } from '../../utils/invoiceNumber';
 import { generatePublicToken, generateReference } from '../orders/orders.controller';
+import { pushToTenant, fcfa } from '../../services/push';
 import { StockError, STOCK_SELECT, itemCost, moveStock, notifyLowStock, isMainMode, readVariants, tieredItemPrice, unitsPerItem } from '../../utils/stock';
 
 /** Storefront comes with SHOP and BUSINESS; every plan gets it during the free trial. */
@@ -284,6 +285,12 @@ export const createStorefrontOrder = async (req: Request, res: Response): Promis
       return created;
     });
 
+    void pushToTenant(tenant.id, {
+      title: { fr: '🛒 Nouvelle commande en ligne', en: '🛒 New online order' },
+      body: { fr: `${data.customerName} · ${fcfa(order.finalAmount)} (${order.reference})`, en: `${data.customerName} · ${fcfa(order.finalAmount)} (${order.reference})` },
+      url: `/orders?order=${order.id}`,
+      tag: `order-${order.id}`,
+    });
     await notifyLowStock(tenant.id, data.items.map((i) => i.productId)).catch((e) => console.error('low stock alert', e));
     res.status(201).json({ success: true, data: order });
   } catch (error) {

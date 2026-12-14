@@ -32,6 +32,7 @@ import cashRoutes from './modules/cash/cash.routes';
 import errorRoutes from './modules/errors/errors.routes';
 import { recordError, requestContext, patchConsoleError } from './modules/errors/errorLog.service';
 import { startRecurringBillingCron } from './cron/recurringBilling';
+import { startPushReminderCron } from './cron/pushReminders';
 import activityRoutes from './modules/activity/activity.routes';
 import offlineRoutes from './modules/offline/offline.routes';
 import testimonialRoutes from './modules/testimonials/testimonials.routes';
@@ -177,6 +178,7 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 app.listen(config.port, () => {
   console.log(`KABRAK API running on port ${config.port}`);
   startRecurringBillingCron();
+  startPushReminderCron();
 });
 
 export default app;

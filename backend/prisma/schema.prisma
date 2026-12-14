@@ -182,6 +182,7 @@ model Tenant {
   loyaltyRewards    LoyaltyReward[]
   stores            Store[]
   notifications     Notification[]
+  pushSubscriptions PushSubscription[]
   dataExports       DataExport[]
   projects          Project[]
   recurringBillings RecurringBilling[]
@@ -227,6 +228,7 @@ model User {
   expenses           Expense[]
   cashSessionsOpened CashSession[] @relation("cashOpenedBy")
   cashSessionsClosed CashSession[] @relation("cashClosedBy")
+  pushSubscriptions  PushSubscription[]
 
   @@index([tenantId])
   @@map("users")
@@ -685,6 +687,23 @@ model Notification {
   @@index([tenantId])
   @@index([isRead])
   @@map("notifications")
+}
+
+/// A phone or browser where a user turned on notifications (Web Push).
+model PushSubscription {
+  id        String   @id @default(uuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userId    String
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("push_subscriptions")
 }
 
 // ─── SUPPLIER ────────────────────────────────────────────

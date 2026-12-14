@@ -6,6 +6,7 @@ import { Bell, Check, AlertTriangle, ShoppingCart, Package } from 'lucide-react'
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/i18n/useTranslation';
 import api from '@/lib/api';
+import { PushToggle } from '@/components/PushToggle';
 
 interface Notification {
   id: string;
@@ -151,6 +152,8 @@ export function NotificationsDropdown() {
                 </button>
               )}
             </div>
+
+            <PushToggle />
 
             <div className="max-h-80 overflow-y-auto">
               {notifications.length === 0 ? (
