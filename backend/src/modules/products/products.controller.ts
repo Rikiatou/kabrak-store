@@ -256,6 +256,63 @@ export const findByBarcode = async (req: Request, res: Response): Promise<void> 
   }
 };
 
+// Shop's own codes: EAN-13 starting with 2 (range reserved for in-store use), so any scanner reads them.
+const ean13 = (body12: string) => {
+  const sum = body12.split('').reduce((acc, d, i) => acc + Number(d) * (i % 2 ? 3 : 1), 0);
+  return body12 + ((10 - (sum % 10)) % 10);
+};
+
+const tenantCodes = async (tenantId: string): Promise<Set<string>> => {
+  const rows = await prisma.product.findMany({ where: { tenantId }, select: { barcode: true, sku: true, variants: true } });
+  const codes = new Set<string>();
+  for (const r of rows) {
+    if (r.barcode) codes.add(r.barcode);
+    if (r.sku) codes.add(r.sku);
+    for (const v of readVariants(r.variants)) if (v.barcode) codes.add(v.barcode);
+  }
+  return codes;
+};
+
+const newShopCode = (taken: Set<string>): string => {
+  for (;;) {
+    const code = ean13('2' + Array.from({ length: 11 }, () => Math.floor(Math.random() * 10)).join(''));
+    if (!taken.has(code)) { taken.add(code); return code; }
+  }
+};
+
+export const generateBarcode = async (req: Request, res: Response): Promise<void> => {
+  try {
+    res.json({ success: true, data: { code: newShopCode(await tenantCodes(req.user!.tenantId)) } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error instanceof Error ? error.message : 'Erreur génération code-barres' });
+  }
+};
+
+/** Gives a code to every active product (and variant) that has none, so all items can get a label. */
+export const assignBarcodes = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const tenantId = req.user!.tenantId;
+    const taken = await tenantCodes(tenantId);
+    const products = await prisma.product.findMany({ where: { tenantId, isActive: true }, select: { id: true, barcode: true, variants: true } });
+    let assigned = 0;
+    for (const p of products) {
+      const variants = readVariants(p.variants);
+      if (variants.length) {
+        if (variants.every((v) => v.barcode)) continue;
+        const next = variants.map((v) => (v.barcode ? v : { ...v, barcode: newShopCode(taken) }));
+        assigned += next.length - variants.filter((v) => v.barcode).length;
+        await prisma.product.update({ where: { id: p.id }, data: { variants: next as unknown as Prisma.InputJsonValue } });
+      } else if (!p.barcode) {
+        await prisma.product.update({ where: { id: p.id }, data: { barcode: newShopCode(taken) } });
+        assigned += 1;
+      }
+    }
+    res.json({ success: true, data: { assigned } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error instanceof Error ? error.message : 'Erreur attribution codes-barres' });
+  }
+};
+
 export const getLowStock = async (req: Request, res: Response): Promise<void> => {
   try {
     const products = await prisma.product.findMany({

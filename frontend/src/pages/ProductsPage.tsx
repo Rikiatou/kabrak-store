@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useAuthStore } from '@/stores/authStore';
 import { formatCurrency } from '@/lib/utils';
-import { Plus, Search, Package, Pencil, Trash2, X, ScanLine, Download, ChevronLeft, ChevronRight, PackagePlus, PackageMinus, Factory } from 'lucide-react';
+import { Plus, Search, Package, Pencil, Trash2, X, ScanLine, Download, ChevronLeft, ChevronRight, PackagePlus, PackageMinus, Factory, Tag, Wand2 } from 'lucide-react';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { ImageUpload } from '@/components/ImageUpload';
 import api, { getApiErrorMessage } from '@/lib/api';
@@ -15,6 +15,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ProductionModal } from '@/components/ProductionModal';
+import { BarcodeLabelsModal } from '@/components/BarcodeLabels';
 import { type Variant, hasMainRange, isLowStock, mainPrice, stockText, variantsOf } from '@/lib/variants';
 import { usePlan } from '@/lib/plan';
 
@@ -118,6 +119,7 @@ export function ProductsPage() {
   const canRecordLosses = role === 'OWNER' || role === 'MANAGER';
   const [showLosses, setShowLosses] = useState(false);
   const [showProduction, setShowProduction] = useState(false);
+  const [showLabels, setShowLabels] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -421,6 +423,13 @@ export function ProductsPage() {
     }
   };
 
+  const generateCode = async () => {
+    try {
+      const { data } = await api.get('/products/barcodes/new');
+      setForm((prev) => ({ ...prev, barcode: data.data.code }));
+    } catch (err) { toast.error(getApiErrorMessage(err)); }
+  };
+
   const handleExport = async () => {
     try {
       const res = await api.get('/exports/products', { responseType: 'blob' });
@@ -439,6 +448,7 @@ export function ProductsPage() {
   const businessTypes = tenant?.businessCategories || ['OTHER'];
   const plan = usePlan();
   const canScan = plan === 'SHOP' || plan === 'BUSINESS';
+  const canLabels = plan === 'BUSINESS';
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -451,6 +461,11 @@ export function ProductsPage() {
           {canScan && (
             <Button variant="outline" size="sm" onClick={() => { setScanForForm(false); setShowScanner(true); }}>
               <ScanLine className="w-4 h-4 mr-1" /> <span className="hidden sm:inline">Scanner</span>
+            </Button>
+          )}
+          {canLabels && (
+            <Button variant="outline" size="sm" onClick={() => setShowLabels(true)}>
+              <Tag className="w-4 h-4 mr-1" /> {fr ? 'Étiquettes' : 'Labels'}
             </Button>
           )}
           {canRecordLosses && (
@@ -508,6 +523,11 @@ export function ProductsPage() {
                     {canScan && (
                       <Button type="button" variant="outline" onClick={() => { setScanForForm(true); setShowScanner(true); }} title={language === 'fr' ? 'Scanner' : 'Scan'}>
                         <ScanLine className="w-4 h-4" />
+                      </Button>
+                    )}
+                    {canLabels && canRecordLosses && !form.barcode.trim() && (
+                      <Button type="button" variant="outline" onClick={generateCode} title={fr ? 'Générer un code-barres' : 'Generate a barcode'}>
+                        <Wand2 className="w-4 h-4 mr-1" /> {fr ? 'Générer' : 'Generate'}
                       </Button>
                     )}
                   </div>
@@ -862,6 +882,10 @@ export function ProductsPage() {
             </div>
           )}
         </>
+      )}
+
+      {showLabels && (
+        <BarcodeLabelsModal fr={fr} canAssign={canRecordLosses} onClose={() => setShowLabels(false)} onAssigned={fetchProducts} />
       )}
 
       {/* Barcode Scanner */}
