@@ -94,10 +94,9 @@ export function StoresPage() {
         toast.success(fr ? 'Boutique mise à jour' : 'Store updated');
       } else {
         const { data } = await api.post('/stores', form);
-        toast.success(data.data.trialEndsAt
-          ? (fr ? 'Boutique créée — gratuite jusqu’à la fin de votre essai' : 'Store created — free until your trial ends')
-          : (fr ? 'Boutique créée — ouvrez-la et payez son abonnement pour l’utiliser' : 'Store created — open it and pay its subscription to use it'));
-        await useAuthStore.getState().fetchMe();
+        toast.success(fr ? 'Boutique créée — payez son abonnement pour l’utiliser' : 'Store created — pay its subscription to use it');
+        await useAuthStore.getState().switchBoutique(data.data.id, '/billing');
+        return;
       }
       setShowForm(false);
       setEditingId(null);
@@ -364,8 +363,8 @@ export function StoresPage() {
                 {!editingId && (
                   <p className="text-xs text-muted-foreground">
                     {fr
-                      ? `Cette boutique coûte ${BRANCH_PRICE.toLocaleString('fr-FR')} FCFA / mois, avec toutes les fonctions BUSINESS. Elle a son propre abonnement : ouvrez-la, puis payez-le dans Abonnement. Pendant votre essai gratuit, elle est gratuite jusqu’à la fin de l’essai.`
-                      : `This store costs ${BRANCH_PRICE.toLocaleString('en-US')} FCFA / month, with every BUSINESS feature. It has its own subscription: open it, then pay in Billing. During your free trial, it is free until the trial ends.`}
+                      ? `Cette boutique coûte ${BRANCH_PRICE.toLocaleString('fr-FR')} FCFA / mois, avec toutes les fonctions BUSINESS. Elle a son propre abonnement, sans essai gratuit : après « Enregistrer », la page de paiement s’ouvre.`
+                      : `This store costs ${BRANCH_PRICE.toLocaleString('en-US')} FCFA / month, with every BUSINESS feature. It has its own subscription, with no free trial: after “Save”, the payment page opens.`}
                   </p>
                 )}
                 <div className="flex gap-3">

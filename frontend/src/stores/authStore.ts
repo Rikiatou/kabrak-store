@@ -59,7 +59,7 @@ interface AuthState {
   toggleTheme: () => void;
   logout: () => void;
   fetchMe: () => Promise<void>;
-  switchBoutique: (id: string) => Promise<void>;
+  switchBoutique: (id: string, path?: string) => Promise<void>;
 }
 
 const PROFILE_KEY = 'kabrak_profile';
@@ -118,11 +118,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   // Each boutique has its own data, so reload the whole app on the new token.
-  switchBoutique: async (id) => {
+  switchBoutique: async (id, path = '/dashboard') => {
     const { data } = await api.post(`/stores/${id}/switch`);
     localStorage.setItem('kabrak_token', data.data.token);
     localStorage.removeItem(PROFILE_KEY);
-    window.location.assign('/dashboard');
+    window.location.assign(path);
   },
 
   fetchMe: async () => {
