@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 import { omService } from '../../services/orangeMoneyService';
-import { PLAN_PRICES } from '../../config/pricing';
+import { BRANCH_PRICE, PLAN_PRICES, monthlyPrice } from '../../config/pricing';
 import { notifyAdmin } from '../../services/telegram';
 import { billingTenantId, syncIncludedBranches } from '../../utils/branches';
 
@@ -10,7 +10,7 @@ export const getSubscription = async (req: Request, res: Response): Promise<void
     const tid = await billingTenantId(req.user!.tenantId);
     const subscription = await prisma.subscription.findUnique({
       where: { tenantId: tid },
-      include: { tenant: { select: { name: true, plan: true } } },
+      include: { tenant: { select: { name: true, plan: true, parentTenantId: true, includedInParent: true } } },
     });
 
     if (!subscription) {
@@ -26,7 +26,7 @@ export const getSubscription = async (req: Request, res: Response): Promise<void
 
     res.json({
       success: true,
-      data: { ...subscription, isExpired, daysRemaining },
+      data: { ...subscription, isExpired, daysRemaining, isBranch: !!subscription.tenant.parentTenantId && !subscription.tenant.includedInParent, branchPrice: BRANCH_PRICE },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to fetch subscription';
@@ -69,13 +69,20 @@ export const changePlan = async (req: Request, res: Response): Promise<void> => 
 export const initiatePayment = async (req: Request, res: Response): Promise<void> => {
   try {
     const tid = await billingTenantId(req.user!.tenantId);
-    const { plan, months = 1 } = req.body;
+    const { months = 1 } = req.body;
+    let { plan } = req.body;
     if (!PLAN_PRICES[plan as string]) {
       res.status(400).json({ success: false, message: 'Plan invalide' });
       return;
     }
 
-    const { total, planName } = omService.calculateTotal(plan as string, months as number);
+    let { total, planName } = omService.calculateTotal(plan as string, months as number);
+    const payer = await prisma.tenant.findUnique({ where: { id: tid }, select: { parentTenantId: true, includedInParent: true } });
+    if (payer?.parentTenantId && !payer.includedInParent) {
+      plan = 'BUSINESS';
+      total = BRANCH_PRICE * (months as number);
+      planName = 'KABRAK BUSINESS - boutique supplémentaire';
+    }
 
     // Repeated clicks on "Pay" reuse the same pending request instead of creating duplicates.
     const reused = omService.isConfigured() ? null : await prisma.billingPayment.findFirst({
@@ -268,13 +275,14 @@ async function confirmBillingPayment(billingId: string): Promise<void> {
   end.setMonth(end.getMonth() + billing.months);
 
   const planKey = billing.plan as keyof typeof PLAN_PRICES;
+  const payer = await prisma.tenant.findUnique({ where: { id: billing.tenantId }, select: { parentTenantId: true, includedInParent: true } });
 
   await prisma.subscription.update({
     where: { tenantId: billing.tenantId },
     data: {
       plan: planKey as 'STORE' | 'SHOP' | 'BUSINESS',
       status: 'ACTIVE',
-      priceMonthly: PLAN_PRICES[planKey] || 4900,
+      priceMonthly: monthlyPrice(planKey, payer) || 4900,
       startDate: start,
       endDate: end,
     },
