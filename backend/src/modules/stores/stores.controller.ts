@@ -76,7 +76,7 @@ const createSchema = z.object({
   phone: z.string().trim().max(30).optional(),
 });
 
-/** Each new boutique has every BUSINESS feature and its own subscription at BRANCH_PRICE; during the owner's free trial it is free until the trial ends. */
+/** Each new boutique has every BUSINESS feature and its own subscription at BRANCH_PRICE, to pay before using it (no free trial: the owner already had one). */
 export const create = async (req: Request, res: Response): Promise<void> => {
   try {
     const parsed = createSchema.safeParse(req.body);
@@ -92,7 +92,6 @@ export const create = async (req: Request, res: Response): Promise<void> => {
       return;
     }
     const now = new Date();
-    const trialEndsAt = home.subscription?.status === 'TRIAL' && home.subscription.trialEndsAt && home.subscription.trialEndsAt > now ? home.subscription.trialEndsAt : null;
 
     const branch = await prisma.$transaction(async (tx) => {
       const t = await tx.tenant.create({
@@ -118,14 +117,12 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         await tx.category.createMany({ data: home.categories.map((c) => ({ name: c.name, tenantId: t.id })) });
       }
       await tx.subscription.create({
-        data: trialEndsAt
-          ? { plan: 'BUSINESS', status: 'TRIAL', priceMonthly: BRANCH_PRICE, startDate: now, endDate: trialEndsAt, trialEndsAt, tenantId: t.id }
-          : { plan: 'BUSINESS', status: 'EXPIRED', priceMonthly: BRANCH_PRICE, startDate: now, endDate: now, tenantId: t.id },
+        data: { plan: 'BUSINESS', status: 'EXPIRED', priceMonthly: BRANCH_PRICE, startDate: now, endDate: now, tenantId: t.id },
       });
       return t;
     });
 
-    res.status(201).json({ success: true, data: { id: branch.id, name: branch.name, included: false, price: BRANCH_PRICE, trialEndsAt } });
+    res.status(201).json({ success: true, data: { id: branch.id, name: branch.name, included: false, price: BRANCH_PRICE } });
   } catch (error) {
     fail(res, error);
   }

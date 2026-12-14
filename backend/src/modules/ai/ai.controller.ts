@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 
+
+const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+
 export const generateReport = async (req: Request, res: Response): Promise<void> => {
   try {
     const tenantId = req.user!.tenantId;
@@ -114,26 +117,34 @@ ${clients.slice(0, 5).map(c => `- ${c.name}: ${c.totalSpent.toLocaleString()} XA
       return;
     }
 
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        messages: [
-          { role: 'system', content: 'Tu es un expert business analyst pour les PME en Afrique. Donne des rapports concis, actionnables et adaptés au contexte local.' },
-          { role: 'user', content: prompt },
-        ],
-        max_tokens: 1200,
-        temperature: 0.7,
-      }),
-    });
+    // Groq retires models from time to time: try the configured one, then fallbacks.
+    const models = [...new Set([process.env.GROQ_MODEL, ...GROQ_MODELS].filter((m): m is string => !!m))];
+    let response: globalThis.Response | null = null;
+    let errorText = '';
+    for (const model of models) {
+      response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: 'Tu es un expert business analyst pour les PME en Afrique. Donne des rapports concis, actionnables et adaptés au contexte local.' },
+            { role: 'user', content: prompt },
+          ],
+          max_tokens: 2500,
+          temperature: 0.7,
+          ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
+        }),
+      });
+      if (response.ok) break;
+      errorText = await response.text();
+      console.error(`Groq API error (${model}):`, errorText);
+    }
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Groq API error:', errorText);
+    if (!response?.ok) {
       res.status(500).json({ success: false, message: 'AI service error', code: 'AI_UNAVAILABLE' });
       return;
     }

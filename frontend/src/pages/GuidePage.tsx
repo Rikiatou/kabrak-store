@@ -755,7 +755,7 @@ const ALL_MODULES: GuideModule[] = [
         '« Transférer du stock » envoie des articles d’une boutique à l’autre.',
         '« Vue d’ensemble » montre les ventes et les dettes de toutes vos boutiques.',
         'Prix : la boutique principale paie BUSINESS (14 900 FCFA / mois). Chaque boutique en plus paie 9 900 FCFA / mois, avec toutes les fonctions BUSINESS.',
-        'Pour payer une boutique en plus : ouvrez-la, puis Abonnement. Pendant l’essai gratuit, elle est gratuite jusqu’à la fin de l’essai.',
+        'Une boutique en plus n’a pas d’essai gratuit : dès sa création, la page Abonnement s’ouvre pour la payer. Plus tard, ouvrez-la puis Abonnement pour renouveler.',
       ],
       en: [
         'Stores page → “Add a store”: name, address, phone, then Save.',
@@ -764,7 +764,7 @@ const ALL_MODULES: GuideModule[] = [
         '“Transfer stock” sends items from one store to another.',
         '“Overview” shows sales and debts of all your stores.',
         'Price: the main store pays BUSINESS (14,900 FCFA / month). Each extra store pays 9,900 FCFA / month, with every BUSINESS feature.',
-        'To pay for an extra store: open it, then Billing. During the free trial, it is free until the trial ends.',
+        'An extra store has no free trial: as soon as it is created, the Billing page opens to pay for it. Later, open it then Billing to renew.',
       ],
     },
     link: '/stores',
