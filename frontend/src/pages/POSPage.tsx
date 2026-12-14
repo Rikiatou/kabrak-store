@@ -131,7 +131,7 @@ export function POSPage() {
 
   const fetchProducts = useCallback(async () => {
     try {
-      const { data } = await api.get('/products', { params: { search: debouncedSearch, limit: 200, isService: false } });
+      const { data } = await api.get('/products', { params: { search: debouncedSearch, limit: 200, isService: false }, offlineCache: false });
       setProducts(data.data || []);
       if (!debouncedSearch) cacheSet('pos_products', data.data || []);
     } catch (err) {
@@ -147,7 +147,7 @@ export function POSPage() {
 
   const fetchClients = useCallback(async () => {
     try {
-      const { data } = await api.get('/clients', { params: { search: debouncedClientSearch, limit: 100 } });
+      const { data } = await api.get('/clients', { params: { search: debouncedClientSearch, limit: 100 }, offlineCache: false });
       setClients(data.data || []);
       if (!debouncedClientSearch) cacheSet('pos_clients', data.data || []);
     } catch (err) {

@@ -1,5 +1,6 @@
 import { Moon, Sun, Globe, LogOut, Download, Menu, WifiOff, RefreshCw, AlertTriangle, ChevronDown } from 'lucide-react';
 import { useOfflineStatus, syncOfflineSales, discardFailedSales } from '@/lib/offline';
+import { useOfflineDataDate } from '@/lib/readCache';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/authStore';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +16,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const { user, tenant, theme, toggleTheme, language, setLanguage, logout, boutiques, switchBoutique } = useAuthStore();
   const navigate = useNavigate();
   const offline = useOfflineStatus();
+  const dataDate = useOfflineDataDate();
   const fr = language === 'fr';
 
   const handleSync = async () => {
@@ -78,10 +80,19 @@ export function Header({ onMenuClick }: HeaderProps) {
 
       {/* Actions */}
       <div className="flex items-center gap-1 sm:gap-2">
-        {!offline.online && (
-          <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+        {(!offline.online || dataDate) && (
+          <span
+            className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+            title={fr ? 'Sans internet, vous voyez les dernières données chargées. Les modifications demandent une connexion.' : 'Without internet you see the last data loaded. Changes need a connection.'}
+          >
             <WifiOff className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{fr ? 'Hors ligne' : 'Offline'}</span>
+            {dataDate && (
+              <span>
+                {' · '}{fr ? 'données du ' : 'data from '}
+                {new Date(dataDate).toLocaleString(fr ? 'fr-FR' : 'en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
           </span>
         )}
         {offline.pending > 0 && (

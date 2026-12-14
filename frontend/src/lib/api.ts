@@ -1,5 +1,6 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { reportError } from './errorReporter';
+import { cacheable, markShown, readResponse, saveResponse } from './readCache';
 
 /**
  * Extracts a human-readable message from an axios/unknown error.
@@ -21,6 +22,11 @@ export function getApiErrorMessage(err: unknown, fallback = 'Une erreur est surv
     const data = err.response?.data as { message?: string; error?: string; code?: string } | undefined;
     const known = data?.code ? CODE_MESSAGES[data.code] : undefined;
     if (known) return localStorage.getItem('kabrak_lang') === 'en' ? known.en : known.fr;
+    if (!err.response) {
+      return localStorage.getItem('kabrak_lang') === 'en'
+        ? 'No internet: you can view your data and sell at the POS, but changes need a connection. Try again online.'
+        : 'Pas d’internet : vous pouvez consulter vos données et vendre à la caisse, mais les modifications demandent une connexion. Réessayez avec internet.';
+    }
     return data?.message || data?.error || err.message || fallback;
   }
   if (err instanceof Error && err.message) return err.message;
@@ -40,10 +46,26 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const readKey = (config: InternalAxiosRequestConfig) =>
+  config.method === 'get' && config.offlineCache !== false && !config.responseType && cacheable(config.url || '')
+    ? api.getUri(config) : null;
+
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response) => {
+    const key = readKey(response.config);
+    if (key) { saveResponse(key, response.data); markShown(null); }
+    return response;
+  },
+  async (error) => {
     const status = error.response?.status;
+    // No network (or hosting proxy down): show the last copy of this GET loaded online
+    const key = error.config && (!error.response || (status >= 502 && status <= 504)) ? readKey(error.config) : null;
+    const copy = key ? await readResponse(key) : null;
+    if (copy) {
+      markShown(copy.at);
+      return { data: copy.data, status: 200, statusText: 'OK', headers: {}, config: error.config };
+    }
+
     const path = window.location.pathname.toLowerCase();
 
     // 502/503/504 come from the hosting proxy (server down), so the backend can't log them itself
