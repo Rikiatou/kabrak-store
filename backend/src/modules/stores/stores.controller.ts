@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import { config } from '../../config';
 import { groupTenants, isInGroup } from '../../utils/branches';
-import { PLAN_PRICES } from '../../config/pricing';
+import { BRANCH_PRICE } from '../../config/pricing';
 import { logActivity } from '../../utils/activity';
 import { StockError, StockProduct, moveStock, readVariants, stockValue } from '../../utils/stock';
 import { canSeeCosts } from '../../utils/costs';
@@ -74,10 +74,9 @@ const createSchema = z.object({
   name: z.string().trim().min(2).max(80),
   address: z.string().trim().max(200).optional(),
   phone: z.string().trim().max(30).optional(),
-  plan: z.enum(['STORE', 'SHOP', 'BUSINESS']).default('BUSINESS'),
 });
 
-/** The 2nd boutique is included in BUSINESS; from the 3rd on, each boutique has its own paid plan. */
+/** Each new boutique has every BUSINESS feature and its own subscription at BRANCH_PRICE; during the owner's free trial it is free until the trial ends. */
 export const create = async (req: Request, res: Response): Promise<void> => {
   try {
     const parsed = createSchema.safeParse(req.body);
@@ -85,14 +84,15 @@ export const create = async (req: Request, res: Response): Promise<void> => {
       res.status(400).json({ success: false, message: 'Nom de la boutique obligatoire (2 caractères minimum)' });
       return;
     }
-    const { name, address, phone, plan } = parsed.data;
+    const { name, address, phone } = parsed.data;
     const homeId = req.user!.homeTenantId;
-    const home = await prisma.tenant.findUnique({ where: { id: homeId }, include: { categories: { select: { name: true } } } });
+    const home = await prisma.tenant.findUnique({ where: { id: homeId }, include: { categories: { select: { name: true } }, subscription: true } });
     if (!home) {
       res.status(404).json({ success: false, message: 'Boutique introuvable' });
       return;
     }
-    const included = (await prisma.tenant.count({ where: { parentTenantId: homeId, includedInParent: true } })) === 0;
+    const now = new Date();
+    const trialEndsAt = home.subscription?.status === 'TRIAL' && home.subscription.trialEndsAt && home.subscription.trialEndsAt > now ? home.subscription.trialEndsAt : null;
 
     const branch = await prisma.$transaction(async (tx) => {
       const t = await tx.tenant.create({
@@ -102,7 +102,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
           address: address || null,
           phone: phone || home.phone,
           email: home.email,
-          plan: included ? home.plan : plan,
+          plan: 'BUSINESS',
           businessMode: home.businessMode,
           businessCategories: home.businessCategories,
           currency: home.currency,
@@ -111,21 +111,21 @@ export const create = async (req: Request, res: Response): Promise<void> => {
           invoiceColor: home.invoiceColor,
           invoiceHeader: home.invoiceHeader,
           parentTenantId: homeId,
-          includedInParent: included,
+          includedInParent: false,
         },
       });
       if (home.categories.length) {
         await tx.category.createMany({ data: home.categories.map((c) => ({ name: c.name, tenantId: t.id })) });
       }
-      if (!included) {
-        await tx.subscription.create({
-          data: { plan, status: 'EXPIRED', priceMonthly: PLAN_PRICES[plan], startDate: new Date(), endDate: new Date(), tenantId: t.id },
-        });
-      }
+      await tx.subscription.create({
+        data: trialEndsAt
+          ? { plan: 'BUSINESS', status: 'TRIAL', priceMonthly: BRANCH_PRICE, startDate: now, endDate: trialEndsAt, trialEndsAt, tenantId: t.id }
+          : { plan: 'BUSINESS', status: 'EXPIRED', priceMonthly: BRANCH_PRICE, startDate: now, endDate: now, tenantId: t.id },
+      });
       return t;
     });
 
-    res.status(201).json({ success: true, data: { id: branch.id, name: branch.name, included } });
+    res.status(201).json({ success: true, data: { id: branch.id, name: branch.name, included: false, price: BRANCH_PRICE, trialEndsAt } });
   } catch (error) {
     fail(res, error);
   }

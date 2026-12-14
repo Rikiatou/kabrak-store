@@ -44,7 +44,7 @@ const FEATURE_EN: Record<string, string> = {
   'Fournisseurs': 'Suppliers', 'Rapports avancés': 'Advanced reports', 'Tout SHOP +': 'All of SHOP +', 'Multi-magasins': 'Multi-store',
   'Employés illimités': 'Unlimited employees', 'Boutique en ligne (panier)': 'Online shop (cart)', 'Caisse POS (hors ligne)': 'POS register (offline)', 'Rapport Z': 'Z report', 'Rapports IA': 'AI reports',
   'Production du jour & invendus': "Today's production & unsold items", 'Conseil de production, recettes & revendeurs': 'Production suggestions, recipes & resellers',
-  'Lien WhatsApp commande': 'WhatsApp order link', 'Support prioritaire': 'Priority support', 'Commandes WhatsApp': 'WhatsApp orders',
+  'Lien WhatsApp commande': 'WhatsApp order link', 'Boutique supplémentaire': 'Extra store', 'Toutes les fonctions BUSINESS': 'Every BUSINESS feature', 'Support prioritaire': 'Priority support', 'Commandes WhatsApp': 'WhatsApp orders',
 };
 const DURATION_EN: Record<number, string> = { 1: '1 month', 3: '3 months', 6: '6 months', 12: '1 year' };
 
@@ -64,6 +64,8 @@ interface Subscription {
   endDate: string;
   isExpired: boolean;
   daysRemaining: number;
+  isBranch?: boolean;
+  branchPrice?: number;
 }
 
 interface PaymentData {
@@ -86,9 +88,11 @@ export function BillingPage() {
   const businessCategories = tenant?.businessCategories || [];
   const isOrderBased = !!(businessCategories.length &&
     businessCategories.every((cat) => ORDER_BASED_CATS.has(cat)));
-  const plans = isOrderBased ? ORDER_BASED_PLANS : PLANS;
-
   const [sub, setSub] = useState<Subscription | null>(null);
+  // An extra boutique pays one fixed price for every BUSINESS feature.
+  const plans = sub?.isBranch
+    ? [{ value: 'BUSINESS', price: sub.branchPrice ?? 9900, icon: Star, features: ['Boutique supplémentaire', 'Toutes les fonctions BUSINESS'], quote: false }]
+    : isOrderBased ? ORDER_BASED_PLANS : PLANS;
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(1); // 1=choose, 2=instructions, 3=waiting
   const [selectedPlan, setSelectedPlan] = useState('');

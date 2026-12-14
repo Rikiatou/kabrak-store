@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
-import { PLAN_PRICES } from '../../config/pricing';
+import { PLAN_PRICES, monthlyPrice } from '../../config/pricing';
 import { syncIncludedBranches } from '../../utils/branches';
 import { passwordResetUrl } from '../auth/auth.controller';
 
@@ -38,7 +38,7 @@ export const getDashboard = async (_req: Request, res: Response): Promise<void> 
     const [tenants, totalUsers, pendingPayments, succeeded] = await Promise.all([
       prisma.tenant.findMany({
         select: {
-          id: true, name: true, phone: true, email: true, createdAt: true,
+          id: true, name: true, phone: true, email: true, createdAt: true, parentTenantId: true, includedInParent: true,
           subscription: true,
           users: { where: { role: 'OWNER' }, select: { email: true, phone: true }, take: 1 },
         },
@@ -61,7 +61,7 @@ export const getDashboard = async (_req: Request, res: Response): Promise<void> 
       const status = effectiveStatus(t.subscription);
       counts[status] = (counts[status] || 0) + 1;
       if (status === 'ACTIVE' && t.subscription) {
-        mrr += PLAN_PRICES[t.subscription.plan] || t.subscription.priceMonthly;
+        mrr += monthlyPrice(t.subscription.plan, t) || t.subscription.priceMonthly;
         payingByPlan[t.subscription.plan] = (payingByPlan[t.subscription.plan] || 0) + 1;
       }
       const end = subscriptionEnd(t.subscription);
@@ -313,10 +313,11 @@ export const changeTenantPlan = async (req: Request, res: Response): Promise<voi
       return;
     }
 
+    const target = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { parentTenantId: true, includedInParent: true } });
     await prisma.$transaction([
       prisma.subscription.update({
         where: { tenantId },
-        data: { plan: plan as 'STORE' | 'SHOP' | 'BUSINESS', priceMonthly: PLAN_PRICES[plan as string] },
+        data: { plan: plan as 'STORE' | 'SHOP' | 'BUSINESS', priceMonthly: monthlyPrice(plan as string, target) },
       }),
       prisma.tenant.update({
         where: { id: tenantId },
@@ -444,7 +445,7 @@ export const approvePayment = async (req: Request, res: Response): Promise<void>
           data: {
             plan: billing.plan as 'STORE' | 'SHOP' | 'BUSINESS',
             status: 'ACTIVE',
-            priceMonthly: PLAN_PRICES[billing.plan] || 4900,
+            priceMonthly: monthlyPrice(billing.plan, await tx.tenant.findUnique({ where: { id: billing.tenantId }, select: { parentTenantId: true, includedInParent: true } })) || 4900,
             startDate: base,
             endDate: newEnd,
           },

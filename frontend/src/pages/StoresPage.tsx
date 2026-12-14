@@ -30,11 +30,7 @@ interface Overview { boutiques: OverviewRow[]; total: Omit<OverviewRow, 'id' | '
 interface TransferProduct { id: string; name: string; totalStock: number; variants: { name: string; stock: number }[] | null }
 interface Transfer { id: string; productName: string; variant: string | null; quantity: number; createdAt: string; fromTenant: { name: string }; toTenant: { name: string } }
 
-const PLANS = [
-  { key: 'STORE', price: 4900 },
-  { key: 'SHOP', price: 9900 },
-  { key: 'BUSINESS', price: 14900 },
-];
+const BRANCH_PRICE = 9900;
 
 export function StoresPage() {
   const { t, language } = useTranslation();
@@ -46,7 +42,7 @@ export function StoresPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: '', address: '', phone: '', plan: 'BUSINESS' });
+  const [form, setForm] = useState({ name: '', address: '', phone: '' });
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
@@ -81,10 +77,9 @@ export function StoresPage() {
       .catch((err) => toast.error(getApiErrorMessage(err)));
   };
 
-  const includedUsed = boutiques.some((b) => b.included);
 
   const openForm = (b?: BoutiqueData) => {
-    setForm({ name: b?.name || '', address: b?.address || '', phone: b?.phone || '', plan: 'BUSINESS' });
+    setForm({ name: b?.name || '', address: b?.address || '', phone: b?.phone || '' });
     setEditingId(b?.id || null);
     setShowForm(true);
   };
@@ -99,8 +94,8 @@ export function StoresPage() {
         toast.success(fr ? 'Boutique mise à jour' : 'Store updated');
       } else {
         const { data } = await api.post('/stores', form);
-        toast.success(data.data.included
-          ? (fr ? 'Boutique créée — incluse dans BUSINESS' : 'Store created — included in BUSINESS')
+        toast.success(data.data.trialEndsAt
+          ? (fr ? 'Boutique créée — gratuite jusqu’à la fin de votre essai' : 'Store created — free until your trial ends')
           : (fr ? 'Boutique créée — ouvrez-la et payez son abonnement pour l’utiliser' : 'Store created — open it and pay its subscription to use it'));
         await useAuthStore.getState().fetchMe();
       }
@@ -181,8 +176,8 @@ export function StoresPage() {
 
       <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
         {fr
-          ? 'BUSINESS inclut 2 boutiques. Chaque boutique a son propre stock, ses clients, ses employés, sa caisse et ses rapports. À partir de la 3e boutique, chaque boutique a son propre abonnement.'
-          : 'BUSINESS includes 2 stores. Each store has its own stock, clients, staff, register and reports. From the 3rd store on, each store has its own subscription.'}
+          ? `Chaque boutique a son propre stock, ses clients, ses employés, sa caisse et ses rapports. La boutique principale paie BUSINESS (14 900 FCFA / mois) ; chaque boutique en plus paie ${BRANCH_PRICE.toLocaleString('fr-FR')} FCFA / mois, avec toutes les fonctions BUSINESS.`
+          : `Each store has its own stock, clients, staff, register and reports. The main store pays BUSINESS (14,900 FCFA / month); each extra store pays ${BRANCH_PRICE.toLocaleString('en-US')} FCFA / month, with every BUSINESS feature.`}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -195,7 +190,7 @@ export function StoresPage() {
                   <div className="mt-1 flex flex-wrap gap-1">
                     {b.isMain && <Badge variant="default">{fr ? 'Principale' : 'Main'}</Badge>}
                     {b.included && <Badge variant="secondary">{fr ? 'Incluse dans BUSINESS' : 'Included in BUSINESS'}</Badge>}
-                    {!b.isMain && !b.included && <Badge variant="outline">{b.plan}</Badge>}
+                    {!b.isMain && !b.included && <Badge variant="outline">{BRANCH_PRICE.toLocaleString('fr-FR')} FCFA / {fr ? 'mois' : 'month'}</Badge>}
                   </div>
                 </div>
                 {statusBadge(b)}
@@ -366,23 +361,13 @@ export function StoresPage() {
                   <label className="text-sm font-medium mb-1 block">{fr ? 'Téléphone' : 'Phone'}</label>
                   <Input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                 </div>
-                {!editingId && (includedUsed ? (
-                  <div>
-                    <label className="text-sm font-medium mb-1 block">{fr ? 'Abonnement de cette boutique' : 'Subscription for this store'}</label>
-                    <select className={selectClass} value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })}>
-                      {PLANS.map((p) => <option key={p.key} value={p.key}>{p.key} — {p.price.toLocaleString('fr-FR')} FCFA / {fr ? 'mois' : 'month'}</option>)}
-                    </select>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {fr
-                        ? 'Vos 2 boutiques incluses sont déjà utilisées. Cette boutique aura son propre abonnement : ouvrez-la puis payez-le pour l’utiliser.'
-                        : 'Your 2 included stores are already used. This store gets its own subscription: open it, then pay to use it.'}
-                    </p>
-                  </div>
-                ) : (
+                {!editingId && (
                   <p className="text-xs text-muted-foreground">
-                    {fr ? 'Cette 2e boutique est incluse dans votre abonnement BUSINESS.' : 'This 2nd store is included in your BUSINESS subscription.'}
+                    {fr
+                      ? `Cette boutique coûte ${BRANCH_PRICE.toLocaleString('fr-FR')} FCFA / mois, avec toutes les fonctions BUSINESS. Elle a son propre abonnement : ouvrez-la, puis payez-le dans Abonnement. Pendant votre essai gratuit, elle est gratuite jusqu’à la fin de l’essai.`
+                      : `This store costs ${BRANCH_PRICE.toLocaleString('en-US')} FCFA / month, with every BUSINESS feature. It has its own subscription: open it, then pay in Billing. During your free trial, it is free until the trial ends.`}
                   </p>
-                ))}
+                )}
                 <div className="flex gap-3">
                   <Button type="button" variant="outline" onClick={() => setShowForm(false)} className="flex-1">{t('common.cancel')}</Button>
                   <Button type="submit" className="flex-1" disabled={submitting}>{submitting ? '...' : t('common.save')}</Button>
