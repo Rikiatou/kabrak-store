@@ -36,6 +36,31 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Phone notifications sent by the server (sales, online orders, payments, stock, subscription)
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'KABRAK Store', {
+    body: d.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: d.tag,
+    renotify: !!d.tag,
+    vibrate: [200, 100, 200],
+    data: { url: d.url || '/dashboard' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || '/dashboard', self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const win = list.find((c) => 'focus' in c);
+    if (win) return win.focus().then((c) => (c && 'navigate' in c ? c.navigate(url) : undefined)).catch(() => self.clients.openWindow(url));
+    return self.clients.openWindow(url);
+  }));
+});
+
 // Fetch: cache-first for HTML, network-first for API
 self.addEventListener('fetch', (event) => {
   // Skip non-GET requests

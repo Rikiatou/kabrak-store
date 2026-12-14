@@ -6,6 +6,7 @@ import {
   Building2, Sparkles, Briefcase, ChevronRight, CheckCircle, BookOpen, X,
   MessageCircle, Globe, ClipboardCheck, HandCoins, CalendarDays, WifiOff, CreditCard, Settings,
   Factory, ChefHat, PackageMinus,
+  BellRing,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { usePlan } from '@/lib/plan';
@@ -262,6 +263,37 @@ const ALL_MODULES: GuideModule[] = [
     },
     link: '/pos',
     modes: ['PRODUCT'],
+  },
+  {
+    key: 'phone-notifications',
+    icon: BellRing,
+    color: 'from-blue-500 to-indigo-600',
+    title: { fr: 'Notifications sur le téléphone', en: 'Phone notifications' },
+    description: {
+      fr: 'Recevez vos ventes, commandes et alertes sur le téléphone, même app fermée, comme un message WhatsApp.',
+      en: 'Get your sales, orders and alerts on your phone, even with the app closed, like a WhatsApp message.',
+    },
+    steps: {
+      fr: [
+        'Touchez la cloche 🔔 en haut, puis « Activer », et acceptez les notifications. Faites-le sur chaque téléphone où vous voulez les recevoir.',
+        'Vous recevez : chaque vente faite par vos employés, chaque commande de la vitrine en ligne, chaque paiement de facture, le stock faible, la fin de l’essai ou de l’abonnement (3 jours avant) et, à 20 h, le résumé des ventes du jour.',
+        'Touchez une notification pour ouvrir la commande ou la page concernée.',
+        'Avec plusieurs boutiques, le nom de la boutique est au début de la notification.',
+        'Réservé au propriétaire et aux gérants. Les ventes que vous faites vous-même ne vous sont pas envoyées.',
+        'Sur iPhone : ajoutez d’abord l’app à l’écran d’accueil (Partager → Sur l’écran d’accueil), ouvrez-la depuis l’icône, puis activez dans la cloche.',
+        'Pour arrêter : cloche 🔔 → « Désactiver ».',
+      ],
+      en: [
+        'Tap the bell 🔔 at the top, then “Turn on”, and allow notifications. Do it on every phone where you want them.',
+        'You get: every sale made by your staff, every order from the online storefront, every invoice payment, low stock, the end of the trial or subscription (3 days before) and, at 8 pm, the day’s sales summary.',
+        'Tap a notification to open the order or the page it is about.',
+        'With several stores, the store name starts the notification.',
+        'For the owner and managers only. Sales you make yourself are not sent to you.',
+        'On iPhone: first add the app to your home screen (Share → Add to Home Screen), open it from the icon, then turn on in the bell.',
+        'To stop: bell 🔔 → “Turn off”.',
+      ],
+    },
+    link: '/dashboard',
   },
   {
     key: 'agenda',

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
+import { pushToTenant, fcfa } from '../../services/push';
 import { generateInvoiceNumber } from '../../utils/invoiceNumber';
 
 
@@ -311,6 +312,15 @@ export const addPayment = async (req: Request, res: Response): Promise<void> => 
       return inv;
     });
 
+    void pushToTenant(req.user!.tenantId, {
+      title: { fr: `💵 Paiement reçu ${fcfa(amount)}`, en: `💵 Payment received ${fcfa(amount)}` },
+      body: {
+        fr: `${updatedInvoice.client?.name || 'Client de passage'} · facture ${updatedInvoice.invoiceNumber}${updatedInvoice.amountDue > 0 ? ` · reste ${fcfa(updatedInvoice.amountDue)}` : ' · soldée'}`,
+        en: `${updatedInvoice.client?.name || 'Walk-in client'} · invoice ${updatedInvoice.invoiceNumber}${updatedInvoice.amountDue > 0 ? ` · ${fcfa(updatedInvoice.amountDue)} left` : ' · paid'}`,
+      },
+      url: '/invoices',
+      tag: `invoice-${updatedInvoice.id}`,
+    }, req.user!.id);
     res.json({ success: true, data: updatedInvoice });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to add payment';

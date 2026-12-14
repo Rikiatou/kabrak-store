@@ -10,6 +10,7 @@ import { canSeeCosts } from '@/lib/modules';
 import { OfflineAlerts } from '@/components/OfflineBanner';
 import { storefrontAccess } from '@/lib/storefront';
 import { ReviewCard } from '@/components/ReviewCard';
+import { PushPrompt } from '@/components/PushToggle';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { usePlan } from '@/lib/plan';
@@ -462,6 +463,8 @@ export function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      <PushPrompt />
 
       <ReviewCard />
 
