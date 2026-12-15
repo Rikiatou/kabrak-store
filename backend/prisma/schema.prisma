@@ -267,6 +267,8 @@ model Product {
   sellingPrice  Float            @default(0)
   totalStock    Int              @default(0)
   lowStockAlert Int              @default(5)
+  // Earliest expiry date of the stock on hand (cheese, medicine, cosmetics…)
+  expiryDate    DateTime?
   isActive      Boolean          @default(true)
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
@@ -308,6 +310,7 @@ model Product {
   @@index([categoryId])
   @@index([storeId])
   @@index([barcode])
+  @@index([tenantId, expiryDate])
   @@map("products")
 }
 

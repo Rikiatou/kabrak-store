@@ -5,7 +5,7 @@ import {
   BarChart3, Tags, Heart, Store, FolderKanban, RefreshCw, Monitor, TrendingDown,
   Building2, Sparkles, Briefcase, ChevronRight, CheckCircle, BookOpen, X,
   MessageCircle, Globe, ClipboardCheck, HandCoins, CalendarDays, WifiOff, CreditCard, Settings,
-  Factory, ChefHat, PackageMinus,
+  Factory, ChefHat, PackageMinus, CalendarClock,
   BellRing,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
@@ -410,6 +410,36 @@ const ALL_MODULES: GuideModule[] = [
       ],
     },
     link: '/products',
+    modes: ['PRODUCT'],
+  },
+  {
+    key: 'expiry',
+    icon: CalendarClock,
+    color: 'from-amber-500 to-orange-600',
+    title: { fr: 'Dates de péremption', en: 'Expiry dates' },
+    description: {
+      fr: 'Fromages, médicaments, cosmétiques, alimentation : l’app vous prévient avant que vos produits ne périment.',
+      en: 'Cheese, medicine, cosmetics, food: the app warns you before your products expire.',
+    },
+    steps: {
+      fr: [
+        'Produits → Modifier (ou Ajouter) → « Date de péremption ». Enregistre.',
+        'À chaque arrivage, bouton « Réapprovisionner » → indique la date de péremption de ce lot. Tant qu’il reste l’ancien stock, l’app garde la date la plus proche.',
+        'Un badge orange « Expire dans X j » apparaît 30 jours avant, et rouge « Périmé » après la date.',
+        'Le tableau de bord affiche les produits concernés. Le bouton « Péremption proche » dans Produits les liste, le plus urgent en premier.',
+        'Chaque matin à 9 h, une notification sur le téléphone liste les produits qui périment dans les 7 jours.',
+        'Produit périmé : « Invendus / pertes » → motif « Périmés ». Le stock est corrigé et la perte comptée dans le bénéfice.',
+      ],
+      en: [
+        'Products → Edit (or Add) → “Expiry date”. Save.',
+        'For each delivery, “Restock” button → enter the expiry date of this batch. While old stock is left, the app keeps the nearest date.',
+        'An orange “Expires in X d” badge shows 30 days before, and a red “Expired” one after the date.',
+        'The dashboard shows these products. The “Expiring soon” button in Products lists them, most urgent first.',
+        'Every morning at 9 am, a phone notification lists the products expiring within 7 days.',
+        'Expired product: “Unsold / losses” → reason “Expired”. Stock is corrected and the loss counted in the profit.',
+      ],
+    },
+    link: '/products?expiry=soon',
     modes: ['PRODUCT'],
   },
   {

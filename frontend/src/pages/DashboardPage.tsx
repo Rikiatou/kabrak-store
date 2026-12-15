@@ -23,6 +23,7 @@ interface DashboardData {
   totalProducts: number;
   totalClients: number;
   lowStockProducts: Array<{ id: string; name: string; totalStock: number; lowStockAlert: number }>;
+  expiringProducts?: Array<{ id: string; name: string; totalStock: number; expiryDate: string }>;
   recentOrders: Array<{
     id: string; reference: string; finalAmount: number; discount?: number; paymentStatus: string;
     status: string; createdAt: string;
@@ -286,6 +287,29 @@ export function DashboardPage() {
   return (
     <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto">
       {!isService && <OfflineAlerts />}
+      {!isService && productData?.expiringProducts?.length ? (() => {
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const fr = language === 'fr';
+        const label = (iso: string) => {
+          const d = new Date(iso); d.setHours(0, 0, 0, 0);
+          const days = Math.round((d.getTime() - today.getTime()) / 86400000);
+          if (days < 0) return fr ? 'périmé' : 'expired';
+          if (days === 0) return fr ? "aujourd'hui" : 'today';
+          return fr ? `dans ${days} j` : `in ${days} d`;
+        };
+        const list = productData.expiringProducts;
+        return (
+          <Link to="/products?expiry=soon" className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 p-4">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold text-amber-800 dark:text-amber-200">{fr
+                ? `${list.length} produit${list.length > 1 ? 's' : ''} périmé${list.length > 1 ? 's' : ''} ou qui expire${list.length > 1 ? 'nt' : ''} dans 30 jours`
+                : `${list.length} product${list.length > 1 ? 's' : ''} expired or expiring within 30 days`}</p>
+              <p className="text-amber-700 dark:text-amber-300 truncate">{list.slice(0, 4).map((p) => `${p.name} (${label(p.expiryDate)})`).join(' · ')}</p>
+            </div>
+          </Link>
+        );
+      })() : null}
       {/* Welcome */}
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

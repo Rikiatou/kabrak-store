@@ -8,6 +8,8 @@ import { logActivity } from '../../utils/activity';
 import { effectivePlan } from '../../utils/plan';
 
 const PAYMENT_METHODS = ['CASH', 'MOBILE_MONEY', 'ORANGE_MONEY', 'MTN_MOMO', 'BANK_TRANSFER', 'OTHER'];
+export const EXPIRY_SOON_DAYS = 30;
+export const expirySoonLimit = (days = EXPIRY_SOON_DAYS) => new Date(Date.now() + days * 24 * 3600 * 1000);
 
 export const getAll = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -29,6 +31,11 @@ export const getAll = async (req: Request, res: Response): Promise<void> => {
     }
     if (categoryId) where.categoryId = categoryId as string;
     if (businessType) where.businessType = businessType as string;
+    const expiringOnly = req.query.expiry === 'soon';
+    if (expiringOnly) {
+      where.expiryDate = { not: null, lte: expirySoonLimit() };
+      where.totalStock = { gt: 0 };
+    }
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({
@@ -36,7 +43,7 @@ export const getAll = async (req: Request, res: Response): Promise<void> => {
         include: { category: true },
         skip,
         take: parseInt(limit as string),
-        orderBy: { createdAt: 'desc' },
+        orderBy: expiringOnly ? { expiryDate: 'asc' } : { createdAt: 'desc' },
       }),
       prisma.product.count({ where }),
     ]);
@@ -328,6 +335,23 @@ export const getLowStock = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
+/** Products still in stock that are expired or expire within `days` (default 30), soonest first. */
+export const getExpiring = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const days = Math.min(365, Math.max(1, parseInt(String(req.query.days ?? EXPIRY_SOON_DAYS)) || EXPIRY_SOON_DAYS));
+    const products = await prisma.product.findMany({
+      where: { tenantId: req.user!.tenantId, isActive: true, isService: false, totalStock: { gt: 0 }, expiryDate: { not: null, lte: expirySoonLimit(days) } },
+      select: { id: true, name: true, totalStock: true, expiryDate: true, packSize: true, packName: true },
+      orderBy: { expiryDate: 'asc' },
+      take: 200,
+    });
+    res.json({ success: true, data: products });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to fetch expiring products';
+    res.status(500).json({ success: false, message });
+  }
+};
+
 export const restock = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
@@ -338,6 +362,7 @@ export const restock = async (req: Request, res: Response): Promise<void> => {
     const supplierId = typeof req.body.supplierId === 'string' && req.body.supplierId ? req.body.supplierId : null;
     const recordExpense = req.body.recordExpense !== false;
     const paymentMethod = PAYMENT_METHODS.includes(req.body.paymentMethod) ? req.body.paymentMethod : 'CASH';
+    const expiryDate = typeof req.body.expiryDate === 'string' && req.body.expiryDate ? new Date(req.body.expiryDate) : null;
 
     if (!Number.isFinite(quantity) || quantity <= 0) {
       res.status(400).json({ success: false, code: 'INVALID_QUANTITY', message: 'Quantité invalide' });
@@ -347,8 +372,12 @@ export const restock = async (req: Request, res: Response): Promise<void> => {
       res.status(400).json({ success: false, code: 'INVALID_COST', message: "Prix d'achat invalide" });
       return;
     }
+    if (expiryDate && Number.isNaN(expiryDate.getTime())) {
+      res.status(400).json({ success: false, code: 'INVALID_DATE', message: 'Date de péremption invalide' });
+      return;
+    }
 
-    const product = await prisma.product.findFirst({ where: { id, tenantId }, select: STOCK_SELECT });
+    const product = await prisma.product.findFirst({ where: { id, tenantId }, select: { ...STOCK_SELECT, expiryDate: true } });
     if (!product) {
       res.status(404).json({ success: false, message: 'Produit introuvable' });
       return;
@@ -368,8 +397,15 @@ export const restock = async (req: Request, res: Response): Promise<void> => {
     const updated = await prisma.$transaction(async (tx) => {
       // With variants, the purchase price is the variant's own; otherwise the product's.
       await moveStock(tx, product, variant, quantity, true, v && unitCost !== null ? { costPrice: unitCost } : undefined);
-      const p = unitCost !== null && !v
-        ? await tx.product.update({ where: { id }, data: { costPrice: unitCost } })
+      const data: Prisma.ProductUpdateInput = {};
+      if (unitCost !== null && !v) data.costPrice = unitCost;
+      // Items already on the shelf expire first: keep their date while some are left.
+      if (expiryDate) {
+        const keepOld = product.totalStock > 0 && product.expiryDate && product.expiryDate < expiryDate;
+        if (!keepOld) data.expiryDate = expiryDate;
+      }
+      const p = Object.keys(data).length
+        ? await tx.product.update({ where: { id }, data })
         : await tx.product.findUniqueOrThrow({ where: { id } });
       const cost = unitCost ?? v?.costPrice ?? product.costPrice ?? 0;
       if (recordExpense && cost > 0) {
