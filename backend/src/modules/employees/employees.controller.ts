@@ -7,6 +7,10 @@ import { sanitizeModules } from '../../config/modules';
 import { logActivity } from '../../utils/activity';
 import { effectivePlan } from '../../utils/plan';
 
+// Owners are created at signup only; a manager manages cashiers and employees, not other managers.
+const STAFF_ROLES: string[] = ['MANAGER', 'CASHIER', 'EMPLOYEE'];
+const canManage = (actor: UserRole, target: UserRole) => target !== 'OWNER' && (actor === 'OWNER' || target !== 'MANAGER');
+
 export const getAll = async (req: Request, res: Response): Promise<void> => {
   try {
     const employees = await prisma.user.findMany({
@@ -34,9 +38,12 @@ export const create = async (req: Request, res: Response): Promise<void> => {
       res.status(400).json({ success: false, message: 'Mot de passe trop court (min 6 caractères)' });
       return;
     }
-    // Only OWNER can create OWNER/MANAGER
-    if (role === 'OWNER' && req.user!.role !== 'OWNER') {
-      res.status(403).json({ success: false, message: 'Seul le propriétaire peut créer un propriétaire' });
+    if (role !== undefined && !STAFF_ROLES.includes(role)) {
+      res.status(400).json({ success: false, message: 'Rôle invalide' });
+      return;
+    }
+    if (role === 'MANAGER' && req.user!.role !== 'OWNER') {
+      res.status(403).json({ success: false, message: 'Seul le propriétaire peut créer un manager' });
       return;
     }
 
@@ -96,9 +103,12 @@ export const update = async (req: Request, res: Response): Promise<void> => {
       res.status(403).json({ success: false, message: 'Impossible de modifier le propriétaire' });
       return;
     }
+    if (!canManage(req.user!.role, existing.role)) {
+      res.status(403).json({ success: false, message: 'Seul le propriétaire peut modifier un manager' });
+      return;
+    }
 
-    // Prevent self-escalation and managers promoting to owner
-    if (role === 'OWNER') {
+    if (role !== undefined && !STAFF_ROLES.includes(role)) {
       res.status(403).json({ success: false, message: 'Impossible de promouvoir en propriétaire' });
       return;
     }
@@ -145,6 +155,7 @@ export const resetPassword = async (req: Request, res: Response): Promise<void> 
     const existing = await prisma.user.findFirst({ where: { id, tenantId: req.user!.tenantId } });
     if (!existing) { res.status(404).json({ success: false, message: 'Employé non trouvé' }); return; }
     if (existing.role === 'OWNER') { res.status(403).json({ success: false, message: 'Impossible de modifier le propriétaire' }); return; }
+    if (!canManage(req.user!.role, existing.role)) { res.status(403).json({ success: false, message: 'Seul le propriétaire peut modifier un manager' }); return; }
     const hashedPassword = await bcrypt.hash(password, 12);
     await prisma.user.update({ where: { id }, data: { password: hashedPassword } });
     logActivity(req, 'EMPLOYEE_UPDATE', `${existing.firstName} ${existing.lastName} : mot de passe changé`, { type: 'user', id });

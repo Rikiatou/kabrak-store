@@ -1,3 +1,4 @@
+import { refsInTenant, FOREIGN_REF } from '../../utils/tenantRefs';
 import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 import { CreateProjectInput, UpdateProjectInput, CreateMilestoneInput } from './projects.schema';
@@ -130,6 +131,11 @@ export const update = async (req: Request, res: Response): Promise<void> => {
 
     if (!existing) {
       res.status(404).json({ success: false, message: 'Projet non trouvé' });
+      return;
+    }
+
+    if (!(await refsInTenant(req.user!.tenantId, { clientId: data.clientId, assignedToId: data.assignedToId }))) {
+      res.status(400).json(FOREIGN_REF);
       return;
     }
 

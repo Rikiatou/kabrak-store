@@ -1,3 +1,4 @@
+import { refsInTenant, FOREIGN_REF } from '../../utils/tenantRefs';
 import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 import { pushToTenant, fcfa } from '../../services/push';
@@ -153,6 +154,11 @@ export const createStandalone = async (req: Request, res: Response): Promise<voi
       return;
     }
 
+    if (!(await refsInTenant(req.user!.tenantId, { clientId, projectId }))) {
+      res.status(400).json(FOREIGN_REF);
+      return;
+    }
+
     const totalAmount = items.reduce((sum: number, item: { quantity: number; unitPrice: number }) => {
       return sum + (item.quantity * item.unitPrice);
     }, 0);
@@ -222,9 +228,10 @@ export const getOne = async (req: Request, res: Response): Promise<void> => {
 export const addPayment = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const { amount, method, reference, notes } = req.body;
+    const { method, reference, notes } = req.body;
+    const amount = Number(req.body.amount);
 
-    if (!amount || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       res.status(400).json({ success: false, message: 'Montant invalide' });
       return;
     }

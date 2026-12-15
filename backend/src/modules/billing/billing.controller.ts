@@ -48,6 +48,14 @@ export const changePlan = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
+    // A paid upgrade goes through payment (initiatePayment); here only a trial or a downgrade.
+    const current = await prisma.subscription.findUnique({ where: { tenantId: tid }, select: { status: true, plan: true } });
+    const isTrial = current?.status === 'TRIAL';
+    if (!current || (!isTrial && price > (PLAN_PRICES[current.plan] ?? 0))) {
+      res.status(402).json({ success: false, code: 'PAYMENT_REQUIRED', message: 'Payez la nouvelle offre pour en profiter' });
+      return;
+    }
+
     await prisma.$transaction([
       prisma.subscription.update({
         where: { tenantId: tid },
