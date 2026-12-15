@@ -125,6 +125,8 @@ const storefrontOrderLimiter = rateLimit({
   legacyHeaders: false,
 });
 app.use('/api/public/storefront', storefrontOrderLimiter);
+// Order pages are opened by link; the limit stops anyone from trying references one after another
+app.use('/api/public/order', rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }));
 app.use('/api/public', publicRoutes);
 
 // Auth routes (no subscription check — must be accessible to login/register)

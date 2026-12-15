@@ -1,3 +1,4 @@
+import { refsInTenant, FOREIGN_REF } from '../../utils/tenantRefs';
 import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 import { CreateRecurringInput, UpdateRecurringInput } from './recurring.schema';
@@ -43,6 +44,10 @@ export const getAll = async (req: Request, res: Response): Promise<void> => {
 export const create = async (req: Request, res: Response): Promise<void> => {
   try {
     const data = req.body as CreateRecurringInput;
+    if (!(await refsInTenant(req.user!.tenantId, { clientId: data.clientId, productId: data.productId }))) {
+      res.status(400).json(FOREIGN_REF);
+      return;
+    }
 
     const recurring = await prisma.recurringBilling.create({
       data: {
@@ -77,6 +82,11 @@ export const update = async (req: Request, res: Response): Promise<void> => {
 
     if (!existing) {
       res.status(404).json({ success: false, message: 'Facturation récurrente non trouvée' });
+      return;
+    }
+
+    if (!(await refsInTenant(req.user!.tenantId, { clientId: data.clientId, productId: data.productId }))) {
+      res.status(400).json(FOREIGN_REF);
       return;
     }
 

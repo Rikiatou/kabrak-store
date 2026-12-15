@@ -1,3 +1,4 @@
+import { refsInTenant, FOREIGN_REF } from '../../utils/tenantRefs';
 import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
 import { randomBytes } from 'crypto';
@@ -123,6 +124,10 @@ export const create = async (req: Request, res: Response): Promise<void> => {
         res.status(200).json({ success: true, data: canSeeCosts(req.user!.role) ? replayed : hideOrderCosts(replayed) });
         return;
       }
+    }
+    if (!(await refsInTenant(req.user!.tenantId, { clientId: data.clientId, sellerId: data.sellerId }))) {
+      res.status(400).json(FOREIGN_REF);
+      return;
     }
     const isReplay = Boolean(data.offlineId && data.createdAt);
     const createdAt = data.createdAt && new Date(data.createdAt) <= new Date() ? new Date(data.createdAt) : undefined;

@@ -145,12 +145,12 @@ export const getPublicProducts = async (req: Request, res: Response): Promise<vo
 export const getPublicOrder = async (req: Request, res: Response): Promise<void> => {
   try {
     const { token } = req.params;
-    // Prefer secure publicToken; fall back to reference for legacy orders
+    // Secure publicToken; the guessable reference only opens old orders created before tokens existed
     const order = await prisma.order.findFirst({
       where: {
         OR: [
           { publicToken: token as string },
-          { reference: token as string },
+          { reference: token as string, publicToken: null },
         ],
       },
       include: {

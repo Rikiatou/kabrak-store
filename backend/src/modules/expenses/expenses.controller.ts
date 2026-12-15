@@ -1,3 +1,4 @@
+import { refsInTenant, FOREIGN_REF } from '../../utils/tenantRefs';
 import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 import { logActivity } from '../../utils/activity';
@@ -92,6 +93,10 @@ export const create = async (req: Request, res: Response): Promise<void> => {
       res.status(400).json({ success: false, message: 'Montant invalide' });
       return;
     }
+    if (!(await refsInTenant(req.user!.tenantId, { supplierId }))) {
+      res.status(400).json(FOREIGN_REF);
+      return;
+    }
     const expense = await prisma.expense.create({
       data: {
         amount: parsedAmount,
@@ -118,6 +123,10 @@ export const update = async (req: Request, res: Response): Promise<void> => {
     const existing = await prisma.expense.findFirst({ where: { id: id as string, tenantId: req.user!.tenantId as string } });
     if (!existing) { res.status(404).json({ success: false, message: 'Not found' }); return; }
     const { amount, category, description, date, reference, paymentMethod, supplierId } = req.body;
+    if (!(await refsInTenant(req.user!.tenantId, { supplierId }))) {
+      res.status(400).json(FOREIGN_REF);
+      return;
+    }
     if (amount !== undefined) {
       const parsedAmount = parseFloat(amount);
       if (isNaN(parsedAmount) || parsedAmount < 0) {
