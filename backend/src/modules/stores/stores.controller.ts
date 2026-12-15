@@ -307,6 +307,7 @@ export const createTransfer = async (req: Request, res: Response): Promise<void>
             sellingPrice: src.sellingPrice,
             totalStock: 0,
             lowStockAlert: src.lowStockAlert,
+            expiryDate: src.expiryDate,
             barcode: src.barcode,
             sku: src.sku,
             adaptiveFields: src.adaptiveFields ?? Prisma.JsonNull,

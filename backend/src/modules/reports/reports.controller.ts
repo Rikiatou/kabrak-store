@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 import { canSeeCosts, hideProductCost, hideSummaryProfit } from '../../utils/costs';
 import { stockValue } from '../../utils/stock';
+import { expirySoonLimit } from '../products/products.controller';
 
 export const getDashboard = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -26,6 +27,7 @@ export const getDashboard = async (req: Request, res: Response): Promise<void> =
       upcomingDeliveries,
       unpaidInvoices,
       stockProducts,
+      expiringProducts,
     ] = await Promise.all([
       // Same numbers as the cash closing (Z): sales, money received, gross profit
       computeSummary(tenantId, startDate, endDate),
@@ -68,6 +70,12 @@ export const getDashboard = async (req: Request, res: Response): Promise<void> =
       prisma.product.findMany({
         where: { tenantId, isActive: true, isService: false },
         select: { totalStock: true, costPrice: true, sellingPrice: true, variants: true },
+      }),
+      prisma.product.findMany({
+        where: { tenantId, isActive: true, isService: false, totalStock: { gt: 0 }, expiryDate: { not: null, lte: expirySoonLimit() } },
+        select: { id: true, name: true, totalStock: true, expiryDate: true },
+        orderBy: { expiryDate: 'asc' },
+        take: 10,
       }),
     ]);
     const stock = stockValue(stockProducts);
@@ -113,6 +121,7 @@ export const getDashboard = async (req: Request, res: Response): Promise<void> =
         totalProducts,
         totalClients,
         lowStockProducts,
+        expiringProducts,
         recentOrders,
         topProducts: showCosts
           ? topProductsWithDetails

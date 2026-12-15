@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useAuthStore } from '@/stores/authStore';
 import { formatCurrency } from '@/lib/utils';
-import { Plus, Search, Package, Pencil, Trash2, X, ScanLine, Download, ChevronLeft, ChevronRight, PackagePlus, PackageMinus, Factory, Tag, Wand2 } from 'lucide-react';
+import { Plus, Search, Package, Pencil, Trash2, X, ScanLine, Download, ChevronLeft, ChevronRight, PackagePlus, PackageMinus, Factory, Tag, Wand2, CalendarClock } from 'lucide-react';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { ImageUpload } from '@/components/ImageUpload';
 import api, { getApiErrorMessage } from '@/lib/api';
@@ -39,7 +39,17 @@ interface Product {
   packName?: string | null;
   priceTiers?: Array<{ minQty: number; price: number }> | null;
   isIngredient?: boolean;
+  expiryDate?: string | null;
 }
+
+/** Days until the product expires (negative = expired), or null when it has no date or no stock. */
+const daysToExpiry = (p: Pick<Product, 'expiryDate' | 'totalStock'>) => {
+  if (!p.expiryDate || p.totalStock <= 0) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const d = new Date(p.expiryDate); d.setHours(0, 0, 0, 0);
+  return Math.round((d.getTime() - today.getTime()) / 86400000);
+};
+const EXPIRY_SOON_DAYS = 30;
 
 // Prices/stock in a row are for what is normally sold (the pack when "also sold by unit" is on); `extra` = loose units.
 interface VariantRow { name: string; sellingPrice: string; costPrice: string; stock: string; extra: string; unitPrice: string; barcode: string }
@@ -110,6 +120,7 @@ const defaultForm = {
   extraUnits: '' as string | number,
   priceTiers: [] as Array<{ minQty: string; price: string }>,
   isIngredient: false,
+  expiryDate: '' as string,
 };
 
 export function ProductsPage() {
@@ -122,6 +133,7 @@ export function ProductsPage() {
   const [showLabels, setShowLabels] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
+  const [expiringOnly, setExpiringOnly] = useState(() => new URLSearchParams(window.location.search).get('expiry') === 'soon');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -216,14 +228,14 @@ export function ProductsPage() {
 
   const fetchProducts = useCallback(async () => {
     try {
-      const { data } = await api.get('/products', { params: { search: debouncedSearch, limit: PAGE_SIZE, page, ingredients: 'include' } });
+      const { data } = await api.get('/products', { params: { search: debouncedSearch, limit: PAGE_SIZE, page, ingredients: 'include', expiry: expiringOnly ? 'soon' : undefined } });
       setProducts(data.data);
       const totalCount = data.pagination?.total || data.data.length;
       setTotal(totalCount);
       setTotalPages(Math.max(1, Math.ceil(totalCount / PAGE_SIZE)));
     } catch (err) { console.error(err); toast.error(getApiErrorMessage(err)); }
     finally { setLoading(false); }
-  }, [debouncedSearch, page]);
+  }, [debouncedSearch, page, expiringOnly]);
 
   useEffect(() => { fetchProducts(); }, [fetchProducts]);
   useEffect(() => { setPage(1); }, [debouncedSearch]);
@@ -291,6 +303,7 @@ export function ProductsPage() {
         totalStock: variants.length ? variantStock : toUnits(form.totalStock, form.extraUnits),
         lowStockAlert: (form.lowStockAlert === '' ? 5 : Number(form.lowStockAlert)) * packN,
         isIngredient: form.isIngredient,
+        expiryDate: form.expiryDate || null,
       };
       if (editingId) {
         await api.put(`/products/${editingId}`, payload);
@@ -345,6 +358,7 @@ export function ProductsPage() {
       packSize: n > 1 ? n : '',
       unitPrice: n > 1 ? product.sellingPrice : '',
       priceTiers: (product.priceTiers ?? []).map((t) => ({ minQty: String(t.minQty), price: String(t.price) })),
+      expiryDate: product.expiryDate ? product.expiryDate.slice(0, 10) : '',
     });
     setFormImages(product.images?.length ? product.images : product.image ? [product.image] : []);
     setEditingId(product.id);
@@ -352,14 +366,14 @@ export function ProductsPage() {
   };
 
   const [restockTarget, setRestockTarget] = useState<Product | null>(null);
-  const [restockForm, setRestockForm] = useState({ quantity: '', unitCost: '', variant: '', supplierId: '', recordExpense: true });
+  const [restockForm, setRestockForm] = useState({ quantity: '', unitCost: '', variant: '', supplierId: '', recordExpense: true, expiryDate: '' });
   const [suppliers, setSuppliers] = useState<Array<{ id: string; name: string }>>([]);
   const restockVariants = !restockTarget ? []
     : variantsOf(restockTarget).length ? variantsOf(restockTarget).map((v) => v.name)
     : legacySizes(restockTarget).map(([k]) => k);
   const openRestock = (product: Product) => {
     setRestockTarget(product);
-    setRestockForm({ quantity: '', unitCost: String(product.costPrice || ''), variant: '', supplierId: '', recordExpense: true });
+    setRestockForm({ quantity: '', unitCost: String(product.costPrice || ''), variant: '', supplierId: '', recordExpense: true, expiryDate: '' });
     api.get('/suppliers', { params: { limit: 100 } }).then((r) => setSuppliers(r.data.data || [])).catch(() => setSuppliers([]));
   };
   const submitRestock = async () => {
@@ -376,6 +390,7 @@ export function ProductsPage() {
         variant: restockForm.variant || undefined,
         supplierId: restockForm.supplierId || undefined,
         recordExpense: restockForm.recordExpense,
+        expiryDate: restockForm.expiryDate || undefined,
       });
       toast.success(language === 'fr' ? 'Stock mis à jour' : 'Stock updated');
       setRestockTarget(null);
@@ -494,6 +509,16 @@ export function ProductsPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
+      <div className="flex gap-2 -mt-2">
+        <Button variant={expiringOnly ? 'default' : 'outline'} size="sm" onClick={() => { setExpiringOnly((v) => !v); setPage(1); }}>
+          <CalendarClock className="w-4 h-4 mr-1" /> {fr ? `Péremption proche (${EXPIRY_SOON_DAYS} j)` : `Expiring soon (${EXPIRY_SOON_DAYS} d)`}
+        </Button>
+      </div>
+      {expiringOnly && (
+        <p className="text-xs text-muted-foreground -mt-2">{fr
+          ? 'Produits en stock périmés ou qui expirent dans 30 jours, le plus proche en premier. Vendez-les vite, ou retirez les périmés avec « Invendus / pertes » → motif « Périmés ».'
+          : 'Products in stock that are expired or expire within 30 days, soonest first. Sell them soon, or remove expired ones with “Unsold / losses” → reason “Expired”.'}</p>
+      )}
 
       {/* Form Modal */}
       {showForm && (
@@ -596,6 +621,13 @@ export function ProductsPage() {
                       <label className="text-sm font-medium mb-1 block">{t('products.lowStock')}{form.unitSale ? ` (${mainWord}s)` : ''}</label>
                       <Input type="number" min={0} placeholder="5" value={form.lowStockAlert ?? ''} onChange={(e) => setForm({ ...form, lowStockAlert: e.target.value })} />
                     </div>
+                  </div>
+                )}
+                {!ORDER_BASED_TYPES.has(form.businessType) && !form.isIngredient && (
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">{fr ? 'Date de péremption (facultatif)' : 'Expiry date (optional)'}</label>
+                    <Input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
+                    <p className="text-xs text-muted-foreground mt-1">{fr ? 'Pour les fromages, médicaments, cosmétiques… L’app vous prévient 30 jours avant.' : 'For cheese, medicine, cosmetics… The app warns you 30 days before.'}</p>
                   </div>
                 )}
 
@@ -815,8 +847,18 @@ export function ProductsPage() {
                       {stockText(product, product.totalStock, fr)}
                     </Badge>
                   </div>
-                  {(variantsOf(product).length > 0 || product.packSize || isLowStock(product) || product.isIngredient) && (
+                  {(variantsOf(product).length > 0 || product.packSize || isLowStock(product) || product.isIngredient || (daysToExpiry(product) ?? Infinity) <= EXPIRY_SOON_DAYS) && (
                     <div className="flex flex-wrap gap-1 mb-2">
+                      {(() => {
+                        const d = daysToExpiry(product);
+                        if (d === null || d > EXPIRY_SOON_DAYS) return null;
+                        const date = new Date(product.expiryDate!).toLocaleDateString(fr ? 'fr-FR' : 'en-GB');
+                        return (
+                          <Badge variant={d < 0 ? 'destructive' : 'warning'} className="text-[10px]" title={date}>
+                            {d < 0 ? (fr ? `Périmé le ${date}` : `Expired ${date}`) : d === 0 ? (fr ? "Expire aujourd'hui" : 'Expires today') : (fr ? `Expire dans ${d} j` : `Expires in ${d} d`)}
+                          </Badge>
+                        );
+                      })()}
                       {product.isIngredient && <Badge variant="outline" className="text-[10px]">{fr ? 'Ingrédient' : 'Ingredient'}</Badge>}
                       {variantsOf(product).length > 0 && <Badge variant="outline" className="text-[10px]">{variantsOf(product).length} {fr ? 'variantes' : 'variants'}</Badge>}
                       {product.packSize ? <Badge variant="outline" className="text-[10px]">{product.packName || (fr ? 'Paquet' : 'Pack')} ×{product.packSize}</Badge> : null}
@@ -910,6 +952,9 @@ export function ProductsPage() {
             )}
             <Input type="number" min={1} placeholder={restockTarget?.packSize ? (fr ? `Nombre de ${(restockTarget.packName || 'paquet').toLowerCase()}s reçus` : 'Packs received') : (language === 'fr' ? 'Quantité reçue' : 'Quantity received')} value={restockForm.quantity} onChange={(e) => setRestockForm({ ...restockForm, quantity: e.target.value })} />
             <Input type="number" min={0} placeholder={restockTarget?.packSize ? (fr ? `Prix d'achat d'1 ${(restockTarget.packName || 'paquet').toLowerCase()}` : 'Purchase price of 1 pack') : (language === 'fr' ? "Prix d'achat unitaire" : 'Unit purchase price')} value={restockForm.unitCost} onChange={(e) => setRestockForm({ ...restockForm, unitCost: e.target.value })} />
+            <label className="block text-xs text-gray-500">{fr ? 'Date de péremption de ce lot (facultatif)' : 'Expiry date of this batch (optional)'}
+              <Input type="date" className="mt-1" value={restockForm.expiryDate} onChange={(e) => setRestockForm({ ...restockForm, expiryDate: e.target.value })} />
+            </label>
             {suppliers.length > 0 && (
               <select className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm" value={restockForm.supplierId} onChange={(e) => setRestockForm({ ...restockForm, supplierId: e.target.value })}>
                 <option value="">{language === 'fr' ? 'Fournisseur (optionnel)' : 'Supplier (optional)'}</option>

@@ -21,6 +21,7 @@ export const createProductSchema = z.object({
   sellingPrice: z.number().min(0).default(0),
   totalStock: z.number().int().min(0).default(0),
   lowStockAlert: z.number().int().min(0).default(5),
+  expiryDate: z.preprocess((v) => (v === '' ? null : v), z.coerce.date().nullable().optional()),
   barcode: z.string().optional().nullable(),
   sku: z.string().optional().nullable(),
   adaptiveFields: z.any().optional(),
